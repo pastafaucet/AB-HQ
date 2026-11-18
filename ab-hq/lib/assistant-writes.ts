@@ -169,6 +169,12 @@ export async function capture(text: string) {
     filedTo: r.routedTo ?? "unfiled (waiting in Quick Drop)",
     ...(r.madeTask ? { createdTask: r.madeTask } : {}),
     ...(r.label ? { summary: r.label } : {}),
+    ...(r.items
+      ? {
+          items: r.items.map((it) => ({ result: it.label, ...(it.problem ? { needsAndy: it.problem } : {}) })),
+        }
+      : {}),
+    ...(r.matterProblem ? { needsAndy: r.matterProblem } : {}),
   };
 }
 

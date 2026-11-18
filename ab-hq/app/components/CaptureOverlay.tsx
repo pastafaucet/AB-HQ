@@ -1,9 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { captureEntry, type CaptureResult } from "@/app/(app)/entry-actions";
+import { captureEntry, type CaptureItem, type CaptureResult } from "@/app/(app)/entry-actions";
+import { openDrawer } from "./drawers/bus";
 import { parseQuickAdd } from "@/lib/quick-parse";
 import { hasTimeEntry } from "@/lib/time-entry";
+import { splitCaptureLines } from "@/lib/capture-lines";
+
+function fmt12(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h >= 12 ? "p" : "a"}`;
+}
 import TimeCaptureResults from "./TimeCaptureResults";
 import type { TimeCaptureResult } from "@/app/(app)/hours-actions";
 import { currentScope, hiddenByScope } from "@/lib/scope";
@@ -30,6 +37,7 @@ interface Sent {
   state: "pending" | "done" | "error";
   label: string; // routing outcome line
   time?: TimeCaptureResult; // a time entry for the hours sheet
+  items?: CaptureItem[]; // one per line of a multi-line capture
 }
 
 export default function CaptureOverlay() {
@@ -109,7 +117,7 @@ export default function CaptureOverlay() {
       setSent((prev) =>
         prev.map((s) =>
           s.id === id
-            ? { ...s, state: (r.ok ? "done" : "error") as Sent["state"], label: describe(r), time: r.time }
+            ? { ...s, state: (r.ok ? "done" : "error") as Sent["state"], label: describe(r), time: r.time, items: r.items }
             : s
         )
       );
@@ -158,7 +166,26 @@ export default function CaptureOverlay() {
                     ↳ time entry → hours sheet
                     <span className="capture-modal-hint">
                       {" "}
-                      — matter - task (.4); task (.2) · one entry per line (Shift+Enter) · a date at the start of a line sets that line; a date line above ("For 11/6:") sets every line under it
+                      — matter - task (.4); task (.2) · one entry per line (Shift+Enter) · a date at the start of a line sets that line; a date line above (&ldquo;For 11/6:&rdquo;) sets every line under it
+                    </span>
+                  </div>
+                );
+              const split = splitCaptureLines(text.trim(), localTodayISO(), []);
+              if (split)
+                return (
+                  <div className="quick-parse-hint">
+                    ↳ {split.length} separate items
+                    <span className="capture-modal-hint">
+                      {" "}
+                      — one per line
+                      {split[0].header ? ` · "${split[0].header}" sets the date and isn't an item` : ""}
+                      {split.map((l, i) => (
+                        <span key={i} className="qp-chip">
+                          {" "}
+                          · {l.time ? `${fmt12(l.time)} ` : ""}
+                          {l.title.length > 28 ? `${l.title.slice(0, 28)}…` : l.title}
+                        </span>
+                      ))}
                     </span>
                   </div>
                 );
@@ -211,6 +238,22 @@ export default function CaptureOverlay() {
                       {s.state === "pending" ? "⋯ routing" : s.label}
                     </span>
                     {s.time && <TimeCaptureResults result={s.time} />}
+                    {s.items && (
+                      <div className="capture-items">
+                        {s.items.map((it, i) => (
+                          <div key={i} className={`capture-item${it.ok ? "" : " is-error"}`}>
+                            {it.taskId ? (
+                              <button type="button" className="capture-item-label" onClick={() => openDrawer("task", it.taskId!)}>
+                                {it.label}
+                              </button>
+                            ) : (
+                              <span className="capture-item-label">{it.label}</span>
+                            )}
+                            {it.problem && <div className="capture-item-problem">{it.problem}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

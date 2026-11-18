@@ -5298,3 +5298,41 @@ button.check {
 .ring-card.is-ahead .ring-status {
   color: var(--green);
 }
+
+/* Capture: one row per line of a multi-line capture (2026-11-18) */
+.capture-items {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.capture-item-label {
+  display: block;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-body-2);
+  cursor: pointer;
+}
+button.capture-item-label:hover {
+  color: var(--accent-2);
+}
+.capture-item::before {
+  content: "✓ ";
+  color: var(--green);
+  font-size: 11px;
+  float: left;
+  margin-right: 4px;
+}
+.capture-item.is-error::before {
+  content: "✕ ";
+  color: var(--orange);
+}
+.capture-item-problem {
+  margin-left: 16px;
+  font-size: 11.5px;
+  color: var(--amber);
+}

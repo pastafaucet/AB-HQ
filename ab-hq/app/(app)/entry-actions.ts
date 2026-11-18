@@ -14,6 +14,7 @@ import {
   type EntryRowDB,
 } from "@/lib/entry-map";
 import { hasTimeEntry } from "@/lib/time-entry";
+import { splitCaptureLines, type CaptureLine } from "@/lib/capture-lines";
 import { captureTime, type TimeCaptureResult } from "./hours-actions";
 
 function revalidate() {
@@ -31,6 +32,16 @@ export interface CaptureResult {
   madeDomain?: "Work" | "Personal" | null; // the created task's domain
   label?: string; // precomputed outcome line (used for multi-segment captures)
   time?: TimeCaptureResult; // set when the capture was a time entry for the hours sheet
+  taskId?: string | null; // the task or event created, if any
+  matterProblem?: string | null; // a typed matter that matched no case ("No case matches …")
+  items?: CaptureItem[]; // one per line of a multi-line capture
+}
+
+export interface CaptureItem {
+  ok: boolean;
+  label: string; // what was made, or the error
+  problem?: string | null; // shown in amber under the line
+  taskId?: string | null; // opens the drawer
 }
 
 interface RoutingContext {
@@ -41,7 +52,8 @@ interface RoutingContext {
 async function captureOne(
   text: string,
   tenths: number | null,
-  ctx: RoutingContext
+  ctx: RoutingContext,
+  line?: CaptureLine // set for one line of a multi-line capture: its date, time and matter win
 ): Promise<CaptureResult> {
   const sb = getSupabase();
 
@@ -70,6 +82,23 @@ async function captureOne(
   const entry = toEntry(inserted as EntryRowDB);
 
   const route = await routeEntry(text, todayISO(), ctx.matters, ctx.projects);
+  if (route && line) {
+    // The line's own reading wins over the model's: date from the line or its
+    // header, time from the line, the typed matter matched by exact rules
+    // (a typed matter with no match files no case, never a guess).
+    if (line.calendar && (route.kind === "log" || route.kind === "note" || route.kind === "task")) {
+      route.kind = "event";
+      route.taskType = "Event";
+    }
+    if (route.kind === "task" || route.kind === "event") {
+      route.doDate = line.date ?? route.doDate ?? null;
+      route.doTime = line.time ?? route.doTime ?? null;
+      if (line.typedMatter) {
+        route.matterId = line.matterId;
+        route.title = line.matterId ? line.title : `${line.typedMatter} ${line.title}`;
+      } else route.title = route.title ?? line.title;
+    } else if (line.typedMatter) route.matterId = line.matterId;
+  }
   if (!route) {
     return {
       ok: true,
@@ -194,6 +223,8 @@ async function captureOne(
     routedTo: matterName,
     madeTask,
     madeDomain: taskId ? route.domain : null,
+    taskId,
+    matterProblem: line?.matterProblem ?? null,
   };
 }
 
@@ -233,6 +264,34 @@ export async function captureEntry(raw: string): Promise<CaptureResult> {
       (p) => p.status === "Active"
     ),
   };
+
+  // Several lines, each its own item (a calendar list under "Please put on
+  // calendar today:"): one entry and one task/event per line.
+  const lines = splitCaptureLines(clean, todayISO(), ctx.matters);
+  if (lines) {
+    const results = await Promise.all(
+      lines.map((l) => captureOne(l.header ? `${l.header}\n${l.line}` : l.line, null, ctx, l))
+    );
+    revalidate();
+    const items: CaptureItem[] = results.map((r) => ({
+      ok: r.ok,
+      label: !r.ok
+        ? r.error ?? "Couldn't save."
+        : [r.madeTask ? r.madeTask : "saved to Inbox, no task made", r.routedTo].filter(Boolean).join(" · "),
+      problem: r.matterProblem ? `${r.matterProblem}. Saved with no case; set it in the drawer.` : null,
+      taskId: r.taskId ?? null,
+    }));
+    const made = results.filter((r) => r.taskId).length;
+    const problems = results.filter((r) => r.matterProblem).length;
+    const bits = [`${made} of ${lines.length} items made`];
+    if (problems) bits.push(`${problems} need${problems === 1 ? "s" : ""} a case`);
+    return {
+      ok: results.some((r) => r.ok),
+      error: results.every((r) => !r.ok) ? results[0]?.error : undefined,
+      label: bits.join(" · "),
+      items,
+    };
+  }
 
   const segments = splitBillingLine(clean);
   if (segments.length === 1) {
