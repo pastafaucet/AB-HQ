@@ -121,6 +121,15 @@ const sepKey = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// For comparing whole names: also ignores periods and treats separators as spaces,
+// so "COLA - B.B." = "COLA/BB" and "Klein/Sonenberg" = "Klein Sonenberg".
+const looseKey = (s: string) =>
+  sepKey(s)
+    .replace(/\./g, "")
+    .replace(/\|/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 const initials = (s: string) =>
   s
     .split(/\s+/)
@@ -141,7 +150,7 @@ export function matchMatter(
   matters: CaptureMatter[]
 ): { id: string; name: string } | { problem: string } {
   const key = sepKey(typed);
-  const exact = matters.filter((m) => sepKey(m.name) === key);
+  const exact = matters.filter((m) => looseKey(m.name) === looseKey(typed));
   if (exact.length === 1) return { id: exact[0].id, name: exact[0].name };
   if (exact.length > 1) return { problem: `"${typed}" matches more than one case` };
 
@@ -263,18 +272,36 @@ export interface BillingProposal {
   others: string[]; // other names that also matched (then no proposal)
 }
 
+export interface BillingClient {
+  name: string;
+  active: boolean;
+  aliases: string[]; // the Clients tab's "Also typed as" names
+}
+
 export function proposeBillingNames(
   cases: CaptureMatter[],
-  clientNames: string[],
-  aliases: { typed: string; canonical: string }[] = []
+  clients: BillingClient[],
+  aliasTable: { typed: string; canonical: string }[] = []
 ): BillingProposal[] {
+  const byName = new Map(clients.map((c) => [c.name, c]));
   return cases.map((c) => {
-    const hits = new Set<string>();
-    for (const n of clientNames) if ("id" in matchMatter(n, [c])) hits.add(n);
-    // Andy's shorthand (time_entry_aliases): a shorthand that matches the case points at its Clients name.
-    for (const a of aliases)
-      if (clientNames.includes(a.canonical) && "id" in matchMatter(a.typed, [c])) hits.add(a.canonical);
-    const list = [...hits];
-    return { caseId: c.id, proposal: list.length === 1 ? list[0] : null, others: list.length > 1 ? list : [] };
+    const exact = new Set<string>(); // the Clients name itself matches the case
+    const viaAlias = new Set<string>(); // one of its other spellings does
+    for (const cl of clients) {
+      if ("id" in matchMatter(cl.name, [c])) exact.add(cl.name);
+      else if (cl.aliases.some((a) => "id" in matchMatter(a, [c]))) viaAlias.add(cl.name);
+    }
+    for (const a of aliasTable)
+      if (byName.has(a.canonical) && "id" in matchMatter(a.typed, [c]) && !exact.has(a.canonical)) viaAlias.add(a.canonical);
+    // An exact name beats an alias; between several, a single Active row wins; otherwise no proposal.
+    const pick = (set: Set<string>): string | null => {
+      const list = [...set];
+      if (list.length === 1) return list[0];
+      const active = list.filter((n) => byName.get(n)?.active);
+      return active.length === 1 ? active[0] : null;
+    };
+    const proposal = pick(exact) ?? (exact.size ? null : pick(viaAlias));
+    const all = [...exact, ...viaAlias];
+    return { caseId: c.id, proposal, others: proposal ? [] : all.length > 1 ? all : [] };
   });
 }

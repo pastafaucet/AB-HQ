@@ -19,11 +19,13 @@ interface Row {
 export default function BillingLinkClient({
   rows,
   clientNames,
+  inactive,
   needsMigration,
   sheetError,
 }: {
   rows: Row[];
   clientNames: string[];
+  inactive: string[];
   needsMigration: boolean;
   sheetError: string | null;
 }) {
@@ -42,6 +44,7 @@ export default function BillingLinkClient({
   const list = show === "todo" ? todo : rows;
   const toSave = rows.filter((r) => checked[r.id] && (pick[r.id] || null) !== r.current);
   const proposed = todo.filter((r) => r.proposal).length;
+  const inactiveLinked = rows.filter((r) => inactive.includes(pick[r.id] ?? "")).length;
 
   function save() {
     setMsg(null);
@@ -61,12 +64,19 @@ export default function BillingLinkClient({
         </div>
         <div className="day-head-summary">
           {todo.length} TO LINK · {proposed} PROPOSED
+          {inactiveLinked > 0 && (
+            <>
+              <br />
+              {inactiveLinked} ON INACTIVE CLIENTS ROWS
+            </>
+          )}
         </div>
       </div>
       <p className="bl-intro">
         Each case&rsquo;s name on the hours sheet&rsquo;s Clients tab, so the case shows its billed time and billing counts as
         activity. Proposals are exact matches only (HOI/Hoag = HOI v. Hoag). Check the ones to save, change any, then Save.
-        Cases with no proposal can be picked by hand or left blank.
+        Cases with no proposal can be picked by hand or left blank. A case whose row is marked Inactive on the Clients tab
+        is flagged: either the case is over (close it in Cases) or the row should be Active again (fix it on the sheet).
       </p>
       {needsMigration && <div className="case-log-note">Run migration 0018 in Supabase before saving.</div>}
       {sheetError && <div className="case-log-error">{sheetError}</div>}
@@ -96,7 +106,9 @@ export default function BillingLinkClient({
 
       <datalist id="bl-clients">
         {clientNames.map((n) => (
-          <option key={n} value={n} />
+          <option key={n} value={n}>
+            {inactive.includes(n) ? "inactive" : ""}
+          </option>
         ))}
       </datalist>
       {list.length === 0 && <div className="empty-note">Every open case has a billing name.</div>}
@@ -128,6 +140,11 @@ export default function BillingLinkClient({
                 <span className="bl-tag is-proposed">proposed</span>
               ) : null}
               {unknown && <span className="bl-tag is-warn">not on the Clients tab</span>}
+              {v && inactive.includes(v) && (
+                <span className="bl-tag is-warn" title="This row is marked Inactive on the Clients tab. If the case is over, close it in Cases.">
+                  inactive on Clients tab
+                </span>
+              )}
             </span>
           </div>
         );

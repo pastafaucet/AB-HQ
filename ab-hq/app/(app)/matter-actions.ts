@@ -65,9 +65,16 @@ export async function createMatter(
     .insert({ name, status: "Active" })
     .select("id")
     .single();
+  if (error || !data) {
+    revalidatePath("/work/cases");
+    return { ok: false, error: error?.message ?? "Insert failed" };
+  }
+  const id = (data as { id: string }).id;
+  // A new case links itself to its billing name when one Clients row matches exactly.
+  const { autoLinkCase } = await import("@/lib/billing-link");
+  await autoLinkCase(id);
   revalidatePath("/work/cases");
-  if (error || !data) return { ok: false, error: error?.message ?? "Insert failed" };
-  return { ok: true, id: (data as { id: string }).id };
+  return { ok: true, id };
 }
 
 export async function listMatterPeople(
@@ -172,7 +179,8 @@ export async function listBillingNames(): Promise<{ ok: boolean; names: string[]
   try {
     const { loadClients } = await import("@/lib/hours-sheet");
     const clients = await loadClients();
-    return { ok: true, names: clients.filter((c) => c.active).map((c) => c.name).sort((a, b) => a.localeCompare(b)) };
+    // Inactive rows too: open cases often bill to a row marked Inactive.
+    return { ok: true, names: clients.map((c) => c.name).sort((a, b) => a.localeCompare(b)) };
   } catch (e) {
     return { ok: false, names: [], error: e instanceof Error ? e.message : "Couldn't read the Clients tab." };
   }

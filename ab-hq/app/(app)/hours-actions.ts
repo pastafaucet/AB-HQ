@@ -205,10 +205,12 @@ export async function addHoursClient(
   name: string,
   billable: boolean,
   increment: number
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; linkedCase?: string | null }> {
   try {
     await addClient(name, billable, increment);
-    return { ok: true };
+    // The one open case it matches (if any) gets it as its billing name.
+    const { autoLinkClient } = await import("@/lib/billing-link");
+    return { ok: true, linkedCase: await autoLinkClient(name) };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Couldn't add the client." };
   }

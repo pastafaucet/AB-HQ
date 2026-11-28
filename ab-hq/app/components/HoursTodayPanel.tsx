@@ -97,7 +97,7 @@ function HoursRow({ row, clients }: { row: Row; clients: ClientOpt[] }) {
         setNewMatter((n) => ({ ...n, open: false }));
         setMsg({
           ok: true,
-          text: `Added "${name}" to the Clients tab (${newMatter.billable ? "Billable" : "Non-billable"}, ${newMatter.inc === 0.25 ? "quarters" : "tenths"}). Now Save.`,
+          text: `Added "${name}" to the Clients tab (${newMatter.billable ? "Billable" : "Non-billable"}, ${newMatter.inc === 0.25 ? "quarters" : "tenths"})${r.linkedCase ? ` and linked it to the case ${r.linkedCase}` : ""}. Now Save.`,
         });
       } else setMsg({ ok: false, text: r.error ?? "Couldn't add the matter." });
     });

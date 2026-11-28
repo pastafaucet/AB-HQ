@@ -148,7 +148,7 @@ export function TimeEntryCard({
       if (r.ok) {
         setAdded((a) => [...a, client.trim()]);
         setNotice(
-          `Added "${client.trim()}" to the Clients tab (${newClient.billable ? "Billable" : "Non-billable"}, ${newClient.inc === 0.25 ? "quarters" : "tenths"}). Now log it.`
+          `Added "${client.trim()}" to the Clients tab (${newClient.billable ? "Billable" : "Non-billable"}, ${newClient.inc === 0.25 ? "quarters" : "tenths"})${r.linkedCase ? ` and linked it to the case ${r.linkedCase}` : ""}. Now log it.`
         );
         setNewClient((n) => ({ ...n, open: false }));
         setQuestions((qs) => qs.filter((q) => !q.toLowerCase().includes("matter")));

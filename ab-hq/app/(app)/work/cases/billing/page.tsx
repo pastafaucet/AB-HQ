@@ -10,17 +10,18 @@ export const dynamic = "force-dynamic";
 export default async function BillingLinkPage() {
   const { cases } = await getCasesPageData();
   const open = cases.filter((c) => c.status !== "Closed" && !c.disposition);
-  let clientNames: string[] = [];
+  let clients: { name: string; active: boolean; aliases: string[] }[] = [];
   let sheetError: string | null = null;
   try {
-    clientNames = (await loadClients()).filter((c) => c.active).map((c) => c.name);
+    // Every Clients row, Inactive ones too: an open case often bills to a row marked Inactive.
+    clients = (await loadClients()).map((c) => ({ name: c.name, active: c.active, aliases: c.aliases }));
   } catch (e) {
     sheetError = e instanceof Error ? e.message : "Couldn't read the Clients tab.";
   }
   const aliases = await loadAliases();
   const proposals = proposeBillingNames(
     open.map((c) => ({ id: c.id, name: c.name, client: c.client || null })),
-    clientNames,
+    clients,
     aliases
   );
   const rows = open
@@ -35,7 +36,8 @@ export default async function BillingLinkPage() {
   return (
     <BillingLinkClient
       rows={rows}
-      clientNames={[...clientNames].sort((a, b) => a.localeCompare(b))}
+      clientNames={clients.map((c) => c.name).sort((a, b) => a.localeCompare(b))}
+      inactive={clients.filter((c) => !c.active).map((c) => c.name)}
       needsMigration={open.length > 0 && open[0].billingName === undefined}
       sheetError={sheetError}
     />
