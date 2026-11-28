@@ -12,6 +12,7 @@ import type {
 import { PRIORITY_META, DOMAIN_DOT, PRI_COLOR } from "@/lib/data";
 import { coversDay, isPastDue, isMultiDay, addDays, daysBetween } from "@/lib/task-dates";
 import { parseQuickAdd } from "@/lib/quick-parse";
+import { describeRule, parseRule } from "@/lib/recur";
 import { applyPatch, fullPatch } from "@/lib/task-patch";
 import {
   setTaskDone,
@@ -53,6 +54,7 @@ type ViewKey =
   | "priorities"
   | "unscheduled"
   | "someday"
+  | "recurring"
   | "calendar"
   | "all"
   | "done";
@@ -64,6 +66,7 @@ const VIEWS: { key: ViewKey; label: string }[] = [
   { key: "priorities", label: "Priorities" },
   { key: "unscheduled", label: "Unscheduled" },
   { key: "someday", label: "Someday" },
+  { key: "recurring", label: "Recurring" },
   { key: "calendar", label: "Calendar" },
   { key: "all", label: "All" },
   { key: "done", label: "Done" },
@@ -624,6 +627,17 @@ export default function TasksClient({
             items: filtered.filter((t) => active(t) && !t.doDate).sort(prioritySort),
           },
         ];
+      case "recurring": {
+        // Everything set to repeat, grouped by how often, soonest next date first.
+        const order = ["daily", "weekly", "monthly", "yearly"] as const;
+        const rec = filtered.filter((t) => parseRule(t.recur));
+        return order.map((f) => ({
+          label: f.toUpperCase(),
+          items: rec
+            .filter((t) => parseRule(t.recur)!.freq === f)
+            .sort((a, b) => (a.doDate ?? "9999").localeCompare(b.doDate ?? "9999")),
+        }));
+      }
       case "someday":
         return [
           {
@@ -1127,7 +1141,13 @@ export default function TasksClient({
                       <Row
                         key={t.id}
                         t={t}
-                        stamp={view === "done" ? fmtDoneTime(t.completedAt) : undefined}
+                        stamp={
+                          view === "done"
+                            ? fmtDoneTime(t.completedAt)
+                            : view === "recurring" && parseRule(t.recur)
+                              ? describeRule(parseRule(t.recur)!)
+                              : undefined
+                        }
                       />
                     ))}
                   </div>

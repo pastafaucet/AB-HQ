@@ -99,6 +99,7 @@ export default function CaptureOverlay() {
     if (r.routedTo) bits.push(`filed to ${r.routedTo}`);
     if (r.madeTask) bits.push(`task: “${r.madeTask}”`);
     if (bits.length === 0) bits.push(r.error ?? "saved to Inbox — unfiled");
+    if (r.matterProblem) bits.push(r.matterProblem);
     const hidden = hiddenByScope(r.madeDomain, currentScope());
     if (hidden) bits.push(hidden);
     return bits.join(" · ");

@@ -22,6 +22,7 @@ import {
 } from "@/lib/task-map";
 import { inScope, type Scope } from "@/lib/scope";
 import { coversDay, isPastDue } from "@/lib/task-dates";
+import { getHoursByClient, getLastBilledByClient } from "@/lib/hours-sheet";
 
 export interface MyDayData {
   tasks: Task[]; // all tasks relevant to today (mits ∪ also-today ∪ in-progress)
@@ -57,6 +58,7 @@ export interface CaseRow {
   deadlineTitle: string | null; // the deadline task it came from, if any
   openCount: number;
   overdueCount: number;
+  billingName?: string | null; // its Clients-tab name on the hours sheet; undefined before migration 0018
 }
 
 /** Every matter with task rollups — the Cases hub list. */
@@ -85,6 +87,11 @@ export async function getCasesPageData(): Promise<{ cases: CaseRow[]; today: str
   }
   if (mattersRes.error) throw mattersRes.error;
   if (tasksRes.error) throw tasksRes.error;
+  // Billing names (migration 0018); a separate read so the list works before it runs.
+  const billingRes = await sb.from("matters").select("id,billing_name");
+  const billing = billingRes.error
+    ? null
+    : new Map(((billingRes.data ?? []) as { id: string; billing_name: string | null }[]).map((r) => [r.id, r.billing_name]));
 
   const byMatter = new Map<
     string,
@@ -137,6 +144,7 @@ export async function getCasesPageData(): Promise<{ cases: CaseRow[]; today: str
       deadlineTitle,
       openCount: agg.open,
       overdueCount: agg.overdue,
+      billingName: billing ? billing.get(m.id) ?? null : undefined,
     };
   });
 
@@ -1034,21 +1042,15 @@ export async function getWeeklyReviewData(): Promise<WeeklyReviewData> {
 
   // --- the week that was ---
   const weekEntries = entries.filter((e) => e.created_at >= weekStartIso);
-  const tenthsByMatter = new Map<string, number>();
-  for (const e of weekEntries) {
-    if (!e.matter_id || !e.billed_tenths) continue;
-    tenthsByMatter.set(e.matter_id, (tenthsByMatter.get(e.matter_id) ?? 0) + e.billed_tenths);
-  }
+  // Billed time comes from the hours sheet (the record), by billing name.
+  const billedWeek = await getHoursByClient(weekDates[0], today).catch(() => [] as { client: string; hours: number }[]);
   const lookback = {
     done: ((touchRes.error ? [] : touchRes.data) as { completed_at: string | null }[]).filter(
       (t) => t.completed_at && t.completed_at >= weekStartIso
     ).length,
     captured: weekEntries.length,
-    tenthsTotal: weekEntries.reduce((a, e) => a + (e.billed_tenths ?? 0), 0),
-    byMatter: [...tenthsByMatter.entries()]
-      .map(([id, tenths]) => ({ name: matterName.get(id) ?? "—", tenths }))
-      .sort((a, b) => b.tenths - a.tenths)
-      .slice(0, 5),
+    tenthsTotal: Math.round(billedWeek.reduce((a, b) => a + b.hours, 0) * 10),
+    byMatter: billedWeek.slice(0, 5).map((b) => ({ name: b.client, tenths: Math.round(b.hours * 10) })),
     touchedMatters: new Set(weekEntries.map((e) => e.matter_id).filter(Boolean)).size,
   };
 
@@ -1102,6 +1104,15 @@ export async function getWeeklyReviewData(): Promise<WeeklyReviewData> {
   for (const r of touches) {
     bump(r.matter_id, r.created_at);
     bump(r.matter_id, r.completed_at ?? undefined);
+  }
+  // Billing on the hours sheet counts as activity, through the case's billing name (migration 0018).
+  const billingRes = await sb.from("matters").select("id,billing_name").not("billing_name", "is", null);
+  if (!billingRes.error && billingRes.data?.length) {
+    const lastBilled = await getLastBilledByClient().catch(() => new Map<string, string>());
+    for (const r of billingRes.data as { id: string; billing_name: string }[]) {
+      const d = lastBilled.get(r.billing_name.trim().toLowerCase());
+      if (d) bump(r.id, `${d}T20:00:00Z`);
+    }
   }
 
   const openByMatter = new Map<string, { open: number; future: boolean }>();

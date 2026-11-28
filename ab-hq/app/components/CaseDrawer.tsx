@@ -5,6 +5,8 @@ import type { CaseRow } from "@/lib/queries";
 import type { MatterPatch, MatterPersonRow, PersonOption } from "@/app/(app)/matter-actions";
 import type { NoteStub } from "@/app/(app)/note-actions";
 import { useEscapeClose } from "./drawers/bus";
+import CaseLog from "./CaseLog";
+import CaseBilling from "./CaseBilling";
 
 const NOTE_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 export function fmtStubDate(iso: string): string {
@@ -180,6 +182,10 @@ export default function CaseDrawer({
             </div>
           </div>
         )}
+
+        <CaseBilling billingName={matter.billingName} onChange={(name) => onField({ billingName: name })} />
+
+        <CaseLog matterId={matter.id} />
 
         <div className="drawer-grid">
           <label className="drawer-field">

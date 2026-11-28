@@ -11,6 +11,7 @@ export interface MatterPatch {
   court?: string | null;
   nextDeadline?: string | null; // YYYY-MM-DD
   disposition?: string | null;
+  billingName?: string | null; // Clients-tab name on the hours sheet (migration 0018)
 }
 
 export interface MatterPersonRow {
@@ -36,6 +37,7 @@ function toDb(patch: MatterPatch): Record<string, unknown> {
   if (patch.court !== undefined) db.court = patch.court;
   if (patch.nextDeadline !== undefined) db.next_deadline = patch.nextDeadline;
   if (patch.disposition !== undefined) db.disposition = patch.disposition;
+  if (patch.billingName !== undefined) db.billing_name = patch.billingName?.trim() || null;
   // Closing stamps closed_at; reopening (or clearing the disposition) clears it.
   if (patch.status !== undefined || patch.disposition !== undefined) {
     if (patch.status === "Closed" || patch.disposition) db.closed_at = new Date().toISOString();
@@ -161,4 +163,52 @@ export async function removePersonFromMatter(
   const { error } = await sb.from("matter_people").delete().eq("id", linkId);
   revalidatePath("/work/cases");
   return { ok: !error, error: error?.message };
+}
+
+// ---------------- billing names (the hours sheet's Clients tab) ----------------
+
+/** The Clients-tab names, for the billing-name picker. */
+export async function listBillingNames(): Promise<{ ok: boolean; names: string[]; error?: string }> {
+  try {
+    const { loadClients } = await import("@/lib/hours-sheet");
+    const clients = await loadClients();
+    return { ok: true, names: clients.filter((c) => c.active).map((c) => c.name).sort((a, b) => a.localeCompare(b)) };
+  } catch (e) {
+    return { ok: false, names: [], error: e instanceof Error ? e.message : "Couldn't read the Clients tab." };
+  }
+}
+
+/** A case's billed time, read from the hours sheet by its billing name. */
+export async function getCaseBilling(billingName: string) {
+  try {
+    const { getClientBilling } = await import("@/lib/hours-sheet");
+    const { todayISO } = await import("@/lib/task-map");
+    return { ok: true as const, billing: await getClientBilling(billingName, todayISO()) };
+  } catch (e) {
+    return { ok: false as const, error: e instanceof Error ? e.message : "Couldn't read the hours sheet." };
+  }
+}
+
+/** Save the billing names approved on the link page, in one pass. */
+export async function saveBillingNames(
+  links: { caseId: string; billingName: string | null }[]
+): Promise<{ ok: boolean; saved: number; error?: string }> {
+  const sb = getSupabase();
+  let saved = 0;
+  for (const l of links) {
+    const { error } = await sb
+      .from("matters")
+      .update({ billing_name: l.billingName?.trim() || null })
+      .eq("id", l.caseId);
+    if (error) {
+      return {
+        ok: false,
+        saved,
+        error: /billing_name/.test(error.message) ? "Run migration 0018 in Supabase first." : error.message,
+      };
+    }
+    saved++;
+  }
+  revalidatePath("/work/cases");
+  return { ok: true, saved };
 }

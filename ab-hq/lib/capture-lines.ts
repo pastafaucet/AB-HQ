@@ -243,3 +243,38 @@ export function splitCaptureLines(raw: string, today: string, matters: CaptureMa
   if (nonItems > 0) return null;
   return items;
 }
+
+/** A typed slash matter at the start of a single capture ("HOI/Hoag decided: …"), after any leading date or time. */
+export function leadingSlashMatter(text: string): string | null {
+  let rest = text.trim().replace(LEAD_DATE, "");
+  const lt = leadingTime(rest);
+  if (lt) rest = lt.rest;
+  const m = rest.match(SLASH_MATTER);
+  return m ? m[1].trim() : null;
+}
+
+// Proposing each case's billing name (its row on the hours sheet's Clients
+// tab), for Andy to approve in one pass (2026-11-28). The same exact rules as
+// a typed matter: "COLA/Hernandez" = "COLA - Hernandez", "HOI/Hoag" = "HOI v.
+// Hoag", "RS/General" = the client's own case. One match or no proposal.
+export interface BillingProposal {
+  caseId: string;
+  proposal: string | null;
+  others: string[]; // other names that also matched (then no proposal)
+}
+
+export function proposeBillingNames(
+  cases: CaptureMatter[],
+  clientNames: string[],
+  aliases: { typed: string; canonical: string }[] = []
+): BillingProposal[] {
+  return cases.map((c) => {
+    const hits = new Set<string>();
+    for (const n of clientNames) if ("id" in matchMatter(n, [c])) hits.add(n);
+    // Andy's shorthand (time_entry_aliases): a shorthand that matches the case points at its Clients name.
+    for (const a of aliases)
+      if (clientNames.includes(a.canonical) && "id" in matchMatter(a.typed, [c])) hits.add(a.canonical);
+    const list = [...hits];
+    return { caseId: c.id, proposal: list.length === 1 ? list[0] : null, others: list.length > 1 ? list : [] };
+  });
+}

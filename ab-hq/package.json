@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test:time": "node --experimental-strip-types --test lib/time-entry.test.ts",
     "test:progress": "node --experimental-strip-types --test lib/progress.test.ts",
-    "test:capture": "node --experimental-strip-types --test lib/capture-lines.test.ts"
+    "test:capture": "node --experimental-strip-types --test lib/capture-lines.test.ts lib/case-log.test.ts lib/billing-match.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.120.0",

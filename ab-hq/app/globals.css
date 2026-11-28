@@ -5336,3 +5336,228 @@ button.capture-item-label:hover {
   font-size: 11.5px;
   color: var(--amber);
 }
+
+/* Case log (2026-11-28): updates and decisions on a case */
+.case-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.case-log-filter {
+  display: inline-flex;
+  gap: 4px;
+}
+.case-log-filter button {
+  background: none;
+  border: 1px solid var(--line-field);
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  cursor: pointer;
+}
+.case-log-filter button[data-on="true"] {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.case-log-add textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: inherit;
+}
+.case-log-add-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.case-log-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.case-log-note,
+.case-log-error {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--amber);
+}
+.case-log-error {
+  color: var(--orange);
+}
+.case-log-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-row);
+}
+.case-log-row:first-of-type {
+  margin-top: 8px;
+}
+.case-log-date {
+  flex: none;
+  width: 52px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  padding-top: 2px;
+}
+.case-log-body {
+  flex: 1;
+  min-width: 0;
+}
+.case-log-tags {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.case-log-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+.case-log-tag.is-decision {
+  color: var(--amber);
+}
+.case-log-text {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.case-log-row.is-decision .case-log-text {
+  color: var(--ink);
+}
+.case-log-actions {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0.35;
+}
+.case-log-row:hover .case-log-actions {
+  opacity: 1;
+}
+.case-log-actions button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 2px 4px;
+}
+.case-log-actions button[data-on="true"] {
+  color: var(--amber);
+}
+.case-log-more {
+  margin-top: 6px;
+}
+.case-billing-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.case-billing-stats b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--ink);
+}
+.case-billing-recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.case-billing-recent a {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px solid var(--line-field);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.case-billing-recent a:hover {
+  color: var(--accent-2);
+  border-color: var(--accent);
+}
+
+/* Billing names link page (2026-11-28) */
+.case-link-billing {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+.bl-intro {
+  max-width: 720px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.5;
+  margin: 4px 0 14px;
+}
+.bl-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.bl-spacer {
+  flex: 1;
+}
+.bl-ok {
+  font-size: 12.5px;
+  color: var(--green);
+}
+.bl-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-row);
+}
+.bl-case {
+  font-size: 13.5px;
+  color: var(--ink-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bl-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.bl-pick input {
+  flex: 1;
+  min-width: 0;
+}
+.bl-tag {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.bl-tag.is-proposed {
+  color: var(--green);
+}
+.bl-tag.is-warn {
+  color: var(--amber);
+}
+@media (max-width: 700px) {
+  .bl-row { grid-template-columns: 20px minmax(0, 1fr); }
+  .bl-pick { grid-column: 2; }
+}

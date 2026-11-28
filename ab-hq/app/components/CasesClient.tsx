@@ -119,6 +119,17 @@ export default function CasesClient({
           <div className="day-head-summary">
             {activeCases.length} ACTIVE
             {noAction > 0 ? ` · ${noAction} WITHOUT NEXT ACTION` : ""}
+            {(() => {
+              const unlinked = activeCases.filter((c) => c.billingName === null).length;
+              return unlinked > 0 ? (
+                <>
+                  {" · "}
+                  <a className="case-link-billing" href="/work/cases/billing">
+                    {unlinked} WITHOUT A BILLING NAME →
+                  </a>
+                </>
+              ) : null;
+            })()}
           </div>
         </div>
 

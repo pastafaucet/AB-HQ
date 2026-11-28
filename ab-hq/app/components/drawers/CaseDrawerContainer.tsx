@@ -26,6 +26,7 @@ function applyMatterPatch(c: CaseRow, p: MatterPatch): CaseRow {
   if (p.court !== undefined) next.court = p.court;
   if (p.nextDeadline !== undefined) next.nextDeadline = p.nextDeadline;
   if (p.disposition !== undefined) next.disposition = p.disposition;
+  if (p.billingName !== undefined) next.billingName = p.billingName;
   return next;
 }
 
@@ -38,6 +39,8 @@ function fullMatterPatch(c: CaseRow): MatterPatch {
     court: c.court,
     nextDeadline: c.nextDeadline,
     disposition: c.disposition,
+    // Only once the column exists (undefined before migration 0018), or every save would fail.
+    ...(c.billingName !== undefined ? { billingName: c.billingName } : {}),
   };
 }
 

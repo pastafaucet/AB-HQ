@@ -14,7 +14,8 @@ import {
   type EntryRowDB,
 } from "@/lib/entry-map";
 import { hasTimeEntry } from "@/lib/time-entry";
-import { splitCaptureLines, type CaptureLine } from "@/lib/capture-lines";
+import { leadingSlashMatter, matchMatter, splitCaptureLines, type CaptureLine } from "@/lib/capture-lines";
+import { isDecisionText } from "@/lib/case-log";
 import { captureTime, type TimeCaptureResult } from "./hours-actions";
 
 function revalidate() {
@@ -82,6 +83,23 @@ async function captureOne(
   const entry = toEntry(inserted as EntryRowDB);
 
   const route = await routeEntry(text, todayISO(), ctx.matters, ctx.projects);
+  // A single capture that starts with a typed matter ("HOI/Hoag - …") is
+  // matched by the same exact rules as a multi-line one; no match, no case.
+  let matterProblem: string | null = line?.matterProblem ?? null;
+  if (route && !line) {
+    const typed = leadingSlashMatter(text);
+    if (typed) {
+      const hit = matchMatter(typed, ctx.matters);
+      if ("id" in hit) route.matterId = hit.id;
+      else {
+        route.matterId = null;
+        matterProblem = hit.problem;
+      }
+    }
+  }
+  // "decided:" makes it a decision on the case log, not a to-do.
+  const decided = isDecisionText(text);
+  if (route && decided) route.kind = "log";
   if (route && line) {
     // The line's own reading wins over the model's: date from the line or its
     // header, time from the line, the typed matter matched by exact rules
@@ -213,6 +231,8 @@ async function captureOne(
     .eq("id", entry.id)
     .select(ENTRY_COLUMNS)
     .single();
+  // Separate write, so a database without migration 0018 still files the entry.
+  if (decided) await sb.from("entries").update({ is_decision: true }).eq("id", entry.id);
 
   const matterName = route.matterId
     ? ctx.matters.find((m) => m.id === route.matterId)?.name ?? null
@@ -224,7 +244,12 @@ async function captureOne(
     madeTask,
     madeDomain: taskId ? route.domain : null,
     taskId,
-    matterProblem: line?.matterProblem ?? null,
+    matterProblem,
+    label: decided
+      ? [matterName ? `decision logged on ${matterName}` : "decision saved to Inbox, no case matched", matterProblem]
+          .filter(Boolean)
+          .join(" · ")
+      : undefined,
   };
 }
 
@@ -277,7 +302,7 @@ export async function captureEntry(raw: string): Promise<CaptureResult> {
       ok: r.ok,
       label: !r.ok
         ? r.error ?? "Couldn't save."
-        : [r.madeTask ? r.madeTask : "saved to Inbox, no task made", r.routedTo].filter(Boolean).join(" · "),
+        : r.label ?? [r.madeTask ? r.madeTask : "saved to Inbox, no task made", r.routedTo].filter(Boolean).join(" · "),
       problem: r.matterProblem ? `${r.matterProblem}. Saved with no case; set it in the drawer.` : null,
       taskId: r.taskId ?? null,
     }));

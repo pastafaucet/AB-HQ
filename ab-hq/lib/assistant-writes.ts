@@ -323,6 +323,36 @@ function plainText(n: PMNode): string {
   return n.type === "paragraph" || n.type === "heading" ? inner + "\n" : inner;
 }
 
+/**
+ * A meeting's decisions go on the case log as decisions, dated the meeting
+ * day. Re-importing the same meeting doesn't add them twice.
+ */
+async function logMeetingDecisions(matterId: string, decisions: string[], date: string): Promise<number> {
+  const sb = getSupabase();
+  const { data: prior, error } = await sb
+    .from("entries")
+    .select("raw")
+    .eq("matter_id", matterId)
+    .eq("routed_by", "meeting");
+  if (error) return 0;
+  const have = new Set(((prior ?? []) as { raw: string }[]).map((r) => r.raw.trim().toLowerCase()));
+  const rows = decisions
+    .map((d) => d.trim())
+    .filter((d) => d && !have.has(d.toLowerCase()))
+    .map((d) => ({
+      raw: d,
+      kind: "log",
+      status: "filed",
+      matter_id: matterId,
+      routed_by: "meeting",
+      is_decision: true,
+      occurred_on: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
+    }));
+  if (!rows.length) return 0;
+  const { error: insErr } = await sb.from("entries").insert(rows);
+  return insErr ? 0 : rows.length; // before migration 0018 the columns don't exist: skip quietly
+}
+
 export async function saveMeeting(m: MeetingInput) {
   const id = notionId(m.notionUrl);
   if (!id) return { error: "That doesn't look like a Notion page link." };
@@ -378,12 +408,14 @@ export async function saveMeeting(m: MeetingInput) {
   }
   await addTagToNote(noteId, "meeting"); // no-op error if already tagged
   if (matter) await addNoteLink(noteId, "matter", matter.id); // no-op error if already linked
+  const logged = matter && m.decisions?.length ? await logMeetingDecisions(matter.id, m.decisions, m.date) : 0;
 
   return {
     saved: existing ? "updated the existing meeting note" : "created a meeting note",
     noteId,
     title: row.title,
     case: matter?.name ?? null,
+    ...(logged ? { decisionsLogged: `${logged} added to the case log` } : {}),
     conversation: "text" in record ? `attached (${record.text.length.toLocaleString()} characters)` : record.error,
   };
 }

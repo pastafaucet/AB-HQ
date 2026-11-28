@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { cache } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { batchUpdate, getRange, getRanges, hoursSheetId, setRange, type Cell } from "@/lib/google-sheets";
 import {
@@ -337,20 +338,88 @@ export interface HoursToday {
   days: Record<string, { billable: number; nonBillable: number }>;
 }
 
-/** Billable hours per day (YYYY-MM-DD → hours) from `start` through `end`, from one read of the sheet. */
-export async function getBillableByDay(start: string, end: string): Promise<Record<string, number>> {
+/**
+ * Every logged row of the hours sheet (B date serial, C client, D hours, G type), read once
+ * per request: HQ's rings, the Friday review and "gone silent" share one read.
+ */
+const readLoggedRows = cache(async (): Promise<{ iso: string; client: string; hours: number; billable: boolean }[]> => {
   const i3 = await getRange(`${TAB}!I3`, "FORMATTED_VALUE");
   const last = Math.max(5, num(i3[0]?.[0]));
   const rows = await getRange(`${TAB}!A5:H${last}`, "UNFORMATTED_VALUE");
-  const first = serialOf(start);
-  const stop = serialOf(end);
-  const out: Record<string, number> = {};
+  const out: { iso: string; client: string; hours: number; billable: boolean }[] = [];
   for (const r of rows) {
     const s = num(r[1]);
-    if (s < first || s > stop || blank(r[2]) || String(r[6] ?? "") === "Non-billable") continue;
-    const iso = new Date(Date.UTC(1899, 11, 30) + s * 86400000).toISOString().slice(0, 10);
-    out[iso] = round2((out[iso] ?? 0) + num(r[3]));
+    if (!s || blank(r[2])) continue;
+    out.push({
+      iso: new Date(Date.UTC(1899, 11, 30) + s * 86400000).toISOString().slice(0, 10),
+      client: String(r[2]).trim(),
+      hours: num(r[3]),
+      billable: String(r[6] ?? "") !== "Non-billable",
+    });
   }
+  return out;
+});
+
+/** Billable hours per day (YYYY-MM-DD → hours) from `start` through `end`. */
+export async function getBillableByDay(start: string, end: string): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (const r of await readLoggedRows()) {
+    if (r.iso < start || r.iso > end || !r.billable) continue;
+    out[r.iso] = round2((out[r.iso] ?? 0) + r.hours);
+  }
+  return out;
+}
+
+/** Hours per Clients name (billable and not) from `start` through `end`. */
+export async function getHoursByClient(start: string, end: string): Promise<{ client: string; hours: number }[]> {
+  const by = new Map<string, number>();
+  for (const r of await readLoggedRows()) {
+    if (r.iso < start || r.iso > end) continue;
+    by.set(r.client, round2((by.get(r.client) ?? 0) + r.hours));
+  }
+  return [...by.entries()].map(([client, hours]) => ({ client, hours })).sort((a, b) => b.hours - a.hours);
+}
+
+/** The last day each Clients name was billed (lowercased name → YYYY-MM-DD). */
+export async function getLastBilledByClient(): Promise<Map<string, string>> {
+  const last = new Map<string, string>();
+  for (const r of await readLoggedRows()) {
+    const k = r.client.toLowerCase();
+    if (!last.has(k) || r.iso > last.get(k)!) last.set(k, r.iso);
+  }
+  return last;
+}
+
+export interface ClientBilling {
+  month: number;
+  year: number;
+  total: number;
+  last: string | null;
+  recent: { date: string; hours: number }[]; // last few billed days
+}
+
+/** One Clients name's billed time: this month, this year, all time, and the last few days billed. */
+export async function getClientBilling(name: string, today: string): Promise<ClientBilling> {
+  const k = name.trim().toLowerCase();
+  const month = today.slice(0, 7);
+  const year = today.slice(0, 4);
+  const days = new Map<string, number>();
+  const out: ClientBilling = { month: 0, year: 0, total: 0, last: null, recent: [] };
+  for (const r of await readLoggedRows()) {
+    if (r.client.toLowerCase() !== k) continue;
+    out.total += r.hours;
+    if (r.iso.startsWith(year)) out.year += r.hours;
+    if (r.iso.startsWith(month)) out.month += r.hours;
+    if (!out.last || r.iso > out.last) out.last = r.iso;
+    days.set(r.iso, (days.get(r.iso) ?? 0) + r.hours);
+  }
+  out.month = round2(out.month);
+  out.year = round2(out.year);
+  out.total = round2(out.total);
+  out.recent = [...days.entries()]
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .slice(0, 5)
+    .map(([date, hours]) => ({ date, hours: round2(hours) }));
   return out;
 }
 
