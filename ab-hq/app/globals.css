@@ -5561,3 +5561,20 @@ button.capture-item-label:hover {
   .bl-row { grid-template-columns: 20px minmax(0, 1fr); }
   .bl-pick { grid-column: 2; }
 }
+
+/* Work → Updates: the Harvey summary import (2026-11-28) */
+.hv-paste { max-width: 860px; }
+.hv-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 8px 0; flex-wrap: wrap; }
+.hv-date { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.hv-text { width: 100%; resize: vertical; font-family: inherit; line-height: 1.45; }
+.hv-hint { font-size: 12.5px; color: var(--muted); }
+.hv-ok { margin: 10px 0; font-size: 13px; color: var(--green); }
+.hv-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; font-size: 13px; color: var(--ink-2); }
+.hv-item { padding: 10px 0 12px; border-bottom: 1px solid var(--line-row); max-width: 860px; }
+.hv-item.is-off { opacity: 0.55; }
+.hv-item-head { display: flex; align-items: center; gap: 10px; }
+.hv-case { flex: 1; min-width: 0; max-width: 420px; }
+.hv-update { width: 100%; margin-top: 6px; resize: vertical; font-family: inherit; }
+.hv-task { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.hv-task-title { flex: 1; min-width: 200px; }
+.hv-task-date { width: 160px; }

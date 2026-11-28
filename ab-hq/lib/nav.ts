@@ -51,6 +51,7 @@ const ALL_DESTINATIONS: Destination[] = [
     dot: BLUE2,
     tabs: [
       { href: "/work/inbox", label: "Inbox", built: true },
+      { href: "/work/updates", label: "Updates", built: true },
       { href: "/work/tasks", label: "Tasks", built: true },
       { href: "/work/projects", label: "Projects", built: true },
       { href: "/work/cases", label: "Cases", built: true },
@@ -115,6 +116,7 @@ export const MOBILE_MORE: { href: string; label: string }[] = [
   { href: "/", label: "HQ" },
   { href: "/plan/week", label: "Week" },
   { href: "/work/inbox", label: "Inbox" },
+  { href: "/work/updates", label: "Updates" },
   { href: "/work/projects", label: "Projects" },
   { href: "/work/time", label: "Time" },
   { href: "/notes", label: "Notes" },
