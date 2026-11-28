@@ -44,13 +44,17 @@ export default function BillingLinkClient({
   const list = show === "todo" ? todo : rows;
   const toSave = rows.filter((r) => checked[r.id] && (pick[r.id] || null) !== r.current);
   const proposed = todo.filter((r) => r.proposal).length;
-  const inactiveLinked = rows.filter((r) => inactive.includes(pick[r.id] ?? "")).length;
 
   function save() {
     setMsg(null);
     start(async () => {
       const r = await saveBillingNames(toSave.map((x) => ({ caseId: x.id, billingName: pick[x.id] || null })));
-      setMsg({ ok: r.ok, text: r.ok ? `Saved ${r.saved} billing name${r.saved === 1 ? "" : "s"}.` : r.error ?? "Couldn't save." });
+      const bits = r.ok ? [`Saved ${r.saved} billing name${r.saved === 1 ? "" : "s"}`] : [];
+      if (r.added?.length) bits.push(`added ${r.added.length} to the Clients tab (${r.added.join(", ")})`);
+      if (r.activated) bits.push(`set ${r.activated} Clients row${r.activated === 1 ? "" : "s"} Active`);
+      if (r.nearMisses?.length) bits.push(`not added, check the spelling: ${r.nearMisses.join("; ")}`);
+      if (r.sheetError) bits.push(`Clients tab not updated: ${r.sheetError}`);
+      setMsg({ ok: r.ok && !r.sheetError && !r.nearMisses?.length, text: r.ok ? bits.join(" · ") + "." : r.error ?? "Couldn't save." });
       if (r.ok) router.refresh();
     });
   }
@@ -64,19 +68,15 @@ export default function BillingLinkClient({
         </div>
         <div className="day-head-summary">
           {todo.length} TO LINK · {proposed} PROPOSED
-          {inactiveLinked > 0 && (
-            <>
-              <br />
-              {inactiveLinked} ON INACTIVE CLIENTS ROWS
-            </>
-          )}
+
         </div>
       </div>
       <p className="bl-intro">
         Each case&rsquo;s name on the hours sheet&rsquo;s Clients tab, so the case shows its billed time and billing counts as
         activity. Proposals are exact matches only (HOI/Hoag = HOI v. Hoag). Check the ones to save, change any, then Save.
-        Cases with no proposal can be picked by hand or left blank. A case whose row is marked Inactive on the Clients tab
-        is flagged: either the case is over (close it in Cases) or the row should be Active again (fix it on the sheet).
+        Cases with no proposal can be picked by hand or left blank. AB HQ decides what&rsquo;s open: on Save, a name
+        that isn&rsquo;t on the Clients tab is added there, and a row marked Inactive is set Active. Closing a case later
+        marks its row Inactive.
       </p>
       {needsMigration && <div className="case-log-note">Run migration 0018 in Supabase before saving.</div>}
       {sheetError && <div className="case-log-error">{sheetError}</div>}
@@ -139,12 +139,8 @@ export default function BillingLinkClient({
               ) : r.proposal && v === r.proposal ? (
                 <span className="bl-tag is-proposed">proposed</span>
               ) : null}
-              {unknown && <span className="bl-tag is-warn">not on the Clients tab</span>}
-              {v && inactive.includes(v) && (
-                <span className="bl-tag is-warn" title="This row is marked Inactive on the Clients tab. If the case is over, close it in Cases.">
-                  inactive on Clients tab
-                </span>
-              )}
+              {unknown && <span className="bl-tag is-new">new · will be added to the Clients tab</span>}
+              {v && inactive.includes(v) && <span className="bl-tag is-new">will be set Active</span>}
             </span>
           </div>
         );

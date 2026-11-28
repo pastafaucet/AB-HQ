@@ -96,6 +96,15 @@ export async function setRange(range: string, values: Cell[][]): Promise<void> {
   });
 }
 
+/** Write several ranges in one call, as if typed. */
+export async function setRanges(data: { range: string; values: Cell[][] }[]): Promise<void> {
+  if (!data.length) return;
+  await call(`/values:batchUpdate`, {
+    method: "POST",
+    body: JSON.stringify({ valueInputOption: "USER_ENTERED", data: data.map((d) => ({ ...d, majorDimension: "ROWS" })) }),
+  });
+}
+
 /** Structural changes (insert a row). */
 export async function batchUpdate(requests: unknown[]): Promise<void> {
   await call(`:batchUpdate`, { method: "POST", body: JSON.stringify({ requests }) });

@@ -81,7 +81,7 @@ export default function CaseBilling({
           ))}
         </datalist>
       </div>
-      {!known && <div className="case-log-note">“{draft.trim()}” isn’t on the Clients tab.</div>}
+      {!known && <div className="case-log-note">“{draft.trim()}” isn’t on the Clients tab yet; it will be added when you save.</div>}
       {error && <div className="case-log-error">{error}</div>}
       {billingName && billing && (
         <div className="case-billing-stats">

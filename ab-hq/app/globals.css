@@ -5578,3 +5578,6 @@ button.capture-item-label:hover {
 .hv-task { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .hv-task-title { flex: 1; min-width: 200px; }
 .hv-task-date { width: 160px; }
+.bl-tag.is-new {
+  color: var(--accent-2);
+}

@@ -51,7 +51,27 @@ export async function updateMatter(
   patch: MatterPatch
 ): Promise<{ ok: boolean; error?: string }> {
   const sb = getSupabase();
-  const { error } = await sb.from("matters").update(toDb(patch)).eq("id", id);
+  // The drawer saves every field each time, so compare with what's stored to find real changes.
+  const before = await sb.from("matters").select("status,disposition,billing_name").eq("id", id).maybeSingle();
+  const prev = before.error
+    ? null
+    : (before.data as { status: string | null; disposition: string | null; billing_name: string | null } | null);
+  const db = toDb(patch);
+  const wasOpen = prev ? prev.status !== "Closed" && !prev.disposition : null;
+  const status = patch.status !== undefined ? patch.status : prev?.status ?? null;
+  const disposition = patch.disposition !== undefined ? patch.disposition : prev?.disposition ?? null;
+  const isOpen = status !== "Closed" && !disposition;
+  // closed_at marks the day it closed, not the last time a closed case was edited.
+  if (wasOpen === isOpen) delete db.closed_at;
+
+  const { error } = await sb.from("matters").update(db).eq("id", id);
+  if (!error && prev && wasOpen !== null) {
+    // The Clients tab follows AB HQ: closing a case retires its row, reopening or linking one makes it Active.
+    const billing = patch.billingName !== undefined ? patch.billingName?.trim() || null : prev.billing_name;
+    const { retireClientRow, syncClientRows } = await import("@/lib/billing-link");
+    if (wasOpen && !isOpen) await retireClientRow(id);
+    else if (isOpen && billing && (!wasOpen || billing !== prev.billing_name)) await syncClientRows([billing]);
+  }
   revalidatePath("/work/cases");
   return { ok: !error, error: error?.message };
 }
@@ -197,13 +217,30 @@ export async function getCaseBilling(billingName: string) {
   }
 }
 
-/** Save the billing names approved on the link page, in one pass. */
+/**
+ * Save the billing names approved on the link page, in one pass. The Clients
+ * tab is updated first (missing names added, Inactive rows set Active); a name
+ * that looks like a misspelling of an existing row is not added and its link
+ * is not saved, so Andy can fix the spelling.
+ */
 export async function saveBillingNames(
   links: { caseId: string; billingName: string | null }[]
-): Promise<{ ok: boolean; saved: number; error?: string }> {
+): Promise<{
+  ok: boolean;
+  saved: number;
+  error?: string;
+  added?: string[];
+  activated?: number;
+  nearMisses?: string[];
+  sheetError?: string;
+}> {
   const sb = getSupabase();
+  const { syncClientRows } = await import("@/lib/billing-link");
+  const sync = await syncClientRows(links.map((l) => l.billingName ?? "").filter(Boolean));
+  const skip = new Set(sync.nearMisses.map((m) => m.name.toLowerCase()));
   let saved = 0;
   for (const l of links) {
+    if (l.billingName && skip.has(l.billingName.trim().toLowerCase())) continue;
     const { error } = await sb
       .from("matters")
       .update({ billing_name: l.billingName?.trim() || null })
@@ -218,5 +255,12 @@ export async function saveBillingNames(
     saved++;
   }
   revalidatePath("/work/cases");
-  return { ok: true, saved };
+  return {
+    ok: true,
+    saved,
+    added: sync.added,
+    activated: sync.activated,
+    nearMisses: sync.nearMisses.map((m) => `${m.name} (did you mean ${m.suggestion}?)`),
+    sheetError: sync.error,
+  };
 }

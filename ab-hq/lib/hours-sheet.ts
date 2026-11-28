@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { batchUpdate, getRange, getRanges, hoursSheetId, setRange, type Cell } from "@/lib/google-sheets";
+import { batchUpdate, getRange, getRanges, hoursSheetId, setRange, setRanges, type Cell } from "@/lib/google-sheets";
 import {
   formatHours,
   lowerTaskStart,
@@ -71,6 +71,27 @@ export async function addClient(name: string, billable: boolean, increment: numb
   if (check[0]?.some((v) => v !== null && String(v).trim() !== "")) throw new Error("Clients tab changed underneath; try again.");
   await setRange(`Clients!A${row}:C${row}`, [[name.trim(), billable ? "Billable" : "Non-billable", increment]]);
   await setRange(`Clients!E${row}`, [["Active"]]);
+}
+
+/**
+ * Set the Status column (Clients!E) of the named rows to Active or Inactive,
+ * in one write. Only E changes; names not on the tab are ignored. Returns how
+ * many rows changed.
+ */
+export async function setClientsStatus(names: string[], active: boolean): Promise<number> {
+  const want = new Set(names.map((n) => n.trim().toLowerCase()).filter(Boolean));
+  if (!want.size) return 0;
+  const rows = await getRange("Clients!A2:E300");
+  const value = active ? "Active" : "Inactive";
+  const data: { range: string; values: Cell[][] }[] = [];
+  rows.forEach((r, i) => {
+    const name = String(r[0] ?? "").trim();
+    if (!name || !want.has(name.toLowerCase())) return;
+    if (String(r[4] ?? "").trim() === value) return;
+    data.push({ range: `Clients!E${i + 2}`, values: [[value]] });
+  });
+  await setRanges(data);
+  return data.length;
 }
 
 // ---------------------------------------------------------------- helpers
