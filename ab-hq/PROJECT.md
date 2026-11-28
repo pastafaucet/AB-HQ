@@ -32,7 +32,7 @@ AB HQ ("Andy's HQ") is a personal operating system for one user: Andy Baum, an e
   - write migrations idempotent (safe to re-run);
   - make code tolerate the pre-migration schema (pattern: `selectTaskRows()` in `lib/task-map.ts`, the `needsMigration` flag in `getProjectsPageData`). A deploy that queries a missing column takes down every page that shares the query, not just the new one;
   - tell Andy up front that a migration is a blocking step, and paste the SQL into the chat.
-  - **Applied:** 0001–0016 (0016, `tasks.end_date` and `end_time`, confirmed 2026-11-06). **0017** applied 2026-11-07 (time entry: aliases, audit log, lock, `entries.routed_by` 'hours'). Applied: 0001–0017. **0018 (case log, billing names) written 2026-11-28, waiting on Andy to run it.**
+  - **Applied:** 0001–0016 (0016, `tasks.end_date` and `end_time`, confirmed 2026-11-06). **0017** applied 2026-11-07 (time entry: aliases, audit log, lock, `entries.routed_by` 'hours'). Applied: 0001–0018 (0018, case log and billing names, confirmed 2026-11-28).
 - **Next.js 16 is not the Next.js in training data.** Read `node_modules/next/dist/docs/` before using an unfamiliar API. `params` and `searchParams` are Promises.
 - **Secrets** live in `ab-hq/.env.local` (gitignored) and in Vercel env vars. Never commit them. Vars: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (a new-style `sb_secret_…` key), `APP_PASSWORD`, `SESSION_SECRET`, `ANTHROPIC_API_KEY`. Sensitive vars target production + preview only (Vercel won't allow `development`).
 - **Code hygiene Andy cares about:** reuse shared primitives, keep separation of concerns, aim for components under ~300 lines. Several screens are over that now; split them when you're already working in them, not as a drive-by.
