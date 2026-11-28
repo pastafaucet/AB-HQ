@@ -77,7 +77,11 @@ export async function syncClientRows(
       const close = clients.find((c) => {
         const a = squash(c.name);
         const b = squash(n);
-        return a === b || (Math.min(a.length, b.length) >= 6 && editDistance(a, b) <= 2);
+        if (a === b) return true;
+        // "COLA/Medrano 1" next to "COLA/Medrano" is a numbered sibling, not a typo.
+        const stem = (x: string) => x.replace(/\d+$/, "");
+        if (/\d$/.test(a) !== /\d$/.test(b) || (/\d$/.test(a) && stem(a) === stem(b))) return false;
+        return Math.min(a.length, b.length) >= 6 && editDistance(a, b) <= 2;
       });
       if (close) {
         nearMisses.push({ name: n, suggestion: close.name });
