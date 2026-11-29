@@ -17,7 +17,7 @@ const KIND_LABEL: Record<JumpKind, string> = {
 function homeHref(h: JumpHit): string {
   switch (h.kind) {
     case "case":
-      return `/work/tasks?matter=${h.id}`;
+      return `/work/cases/${h.id}`;
     case "note":
       return `/notes?note=${h.id}`;
     case "project":

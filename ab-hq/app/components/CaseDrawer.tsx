@@ -119,6 +119,9 @@ export default function CaseDrawer({
       >
         <div className="drawer-head">
           <span className="drawer-title-label">EDIT CASE</span>
+          <a className="case-file-link" href={`/work/cases/${matter.id}`}>
+            Open case file →
+          </a>
           <span className="drawer-savestate">{saving ? "Saving…" : saved ? "Saved ✓" : ""}</span>
           <span className="head-spacer" />
           <span className="esc-keycap">ESC</span>

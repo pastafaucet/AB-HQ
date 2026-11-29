@@ -231,6 +231,16 @@ export default function CasesClient({
                     className="case-tasks-link"
                     onClick={(e) => {
                       e.stopPropagation();
+                      router.push(`/work/cases/${c.id}`);
+                    }}
+                  >
+                    FILE →
+                  </button>
+                  <button
+                    type="button"
+                    className="case-tasks-link"
+                    onClick={(e) => {
+                      e.stopPropagation();
                       router.push(`/work/tasks?matter=${c.id}`);
                     }}
                   >

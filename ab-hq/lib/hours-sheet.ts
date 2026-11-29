@@ -363,11 +363,12 @@ export interface HoursToday {
  * Every logged row of the hours sheet (B date serial, C client, D hours, G type), read once
  * per request: HQ's rings, the Friday review and "gone silent" share one read.
  */
-const readLoggedRows = cache(async (): Promise<{ iso: string; client: string; hours: number; billable: boolean }[]> => {
+type LoggedRow = { iso: string; client: string; hours: number; billable: boolean; description: string };
+const readLoggedRows = cache(async (): Promise<LoggedRow[]> => {
   const i3 = await getRange(`${TAB}!I3`, "FORMATTED_VALUE");
   const last = Math.max(5, num(i3[0]?.[0]));
   const rows = await getRange(`${TAB}!A5:H${last}`, "UNFORMATTED_VALUE");
-  const out: { iso: string; client: string; hours: number; billable: boolean }[] = [];
+  const out: LoggedRow[] = [];
   for (const r of rows) {
     const s = num(r[1]);
     if (!s || blank(r[2])) continue;
@@ -376,6 +377,7 @@ const readLoggedRows = cache(async (): Promise<{ iso: string; client: string; ho
       client: String(r[2]).trim(),
       hours: num(r[3]),
       billable: String(r[6] ?? "") !== "Non-billable",
+      description: String(r[5] ?? "").trim(),
     });
   }
   return out;
@@ -409,6 +411,15 @@ export async function getLastBilledByClient(): Promise<Map<string, string>> {
     if (!last.has(k) || r.iso > last.get(k)!) last.set(k, r.iso);
   }
   return last;
+}
+
+/** Every logged row for one Clients name, newest first: the case file's billing history. */
+export async function getClientRows(name: string): Promise<{ date: string; hours: number; description: string }[]> {
+  const k = name.trim().toLowerCase();
+  return (await readLoggedRows())
+    .filter((r) => r.client.toLowerCase() === k)
+    .map((r) => ({ date: r.iso, hours: round2(r.hours), description: r.description }))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 export interface ClientBilling {
