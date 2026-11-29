@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { CaseRow } from "@/lib/queries";
@@ -124,9 +125,9 @@ export default function CasesClient({
               return unlinked > 0 ? (
                 <>
                   {" · "}
-                  <a className="case-link-billing" href="/work/cases/billing">
+                  <Link className="case-link-billing" href={"/work/cases/billing"}>
                     {unlinked} WITHOUT A BILLING NAME →
-                  </a>
+                  </Link>
                 </>
               ) : null;
             })()}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import type { CaseEvent, CaseFile, EventKind } from "@/lib/case-file";
 import { addCaseLog, removeLogEntry, setLogDecision } from "@/app/(app)/case-log-actions";
@@ -125,7 +126,7 @@ export default function CaseFileClient({ file }: { file: CaseFile }) {
       <div className="cf-head">
         <div>
           <div className="kicker">
-            <a href="/work/cases" className="cf-crumb">CASES</a> · CASE FILE
+            <Link href={"/work/cases"} className="cf-crumb">CASES</Link> · CASE FILE
           </div>
           <h1 className="display-h1">{matter.name}</h1>
           <div className="cf-meta">
@@ -232,9 +233,9 @@ export default function CaseFileClient({ file }: { file: CaseFile }) {
                       </span>
                     )}
                     {e.kind === "billed" && (
-                      <a className="cf-day-link" href={`/work/time?date=${e.date}`} title="Open this day on Work → Time">
+                      <Link className="cf-day-link" href={`/work/time?date=${e.date}`} title="Open this day on Work → Time">
                         Time →
-                      </a>
+                      </Link>
                     )}
                   </div>
                 );

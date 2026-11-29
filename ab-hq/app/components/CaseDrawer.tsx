@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { CaseRow } from "@/lib/queries";
 import type { MatterPatch, MatterPersonRow, PersonOption } from "@/app/(app)/matter-actions";
@@ -119,9 +120,9 @@ export default function CaseDrawer({
       >
         <div className="drawer-head">
           <span className="drawer-title-label">EDIT CASE</span>
-          <a className="case-file-link" href={`/work/cases/${matter.id}`}>
+          <Link className="case-file-link" href={`/work/cases/${matter.id}`} onClick={onClose}>
             Open case file →
-          </a>
+          </Link>
           <span className="drawer-savestate">{saving ? "Saving…" : saved ? "Saved ✓" : ""}</span>
           <span className="head-spacer" />
           <span className="esc-keycap">ESC</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTransition } from "react";
 import type { CaseFile } from "@/lib/case-file";
 import { createNoteForTarget } from "@/app/(app)/note-actions";
@@ -21,9 +22,9 @@ export default function CaseFileSide({ file }: { file: CaseFile }) {
       <div className="cf-box">
         <div className="section-label">
           OPEN TASKS · {openTasks.length}
-          <a className="tc-link cf-box-link" href={`/work/tasks?matter=${matter.id}`}>
+          <Link className="tc-link cf-box-link" href={`/work/tasks?matter=${matter.id}`}>
             all →
-          </a>
+          </Link>
         </div>
         {openTasks.length === 0 && <div className="empty-note">Nothing open.</div>}
         {openTasks.slice(0, 12).map((t) => {
