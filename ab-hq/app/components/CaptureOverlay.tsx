@@ -6,6 +6,7 @@ import { openDrawer } from "./drawers/bus";
 import { parseQuickAdd } from "@/lib/quick-parse";
 import { hasTimeEntry } from "@/lib/time-entry";
 import { splitCaptureLines } from "@/lib/capture-lines";
+import { isDecisionText } from "@/lib/case-log";
 
 function fmt12(hhmm: string): string {
   const [h, m] = hhmm.split(":").map(Number);
@@ -157,6 +158,8 @@ export default function CaptureOverlay() {
                 hearing Theberge 10/30 at 9:30 &nbsp;·&nbsp; oppo due friday p1 &nbsp;·&nbsp;
                 every tuesday &nbsp;·&nbsp; AB 218 - review memo (.4) = hours sheet
                 &nbsp;·&nbsp; 2-3:30pm &nbsp;·&nbsp; case names auto-file
+                <br />
+                HOI/Hoag - OC will stipulate = case log &nbsp;·&nbsp; HOI/Hoag decided: no opposition = ◆ decision
               </div>
             )}
             {(() => {
@@ -169,6 +172,13 @@ export default function CaptureOverlay() {
                       {" "}
                       — matter - task (.4); task (.2) · one entry per line (Shift+Enter) · a date at the start of a line sets that line; a date line above (&ldquo;For 11/6:&rdquo;) sets every line under it
                     </span>
+                  </div>
+                );
+              if (isDecisionText(text))
+                return (
+                  <div className="quick-parse-hint">
+                    ↳ ◆ decision → the case&rsquo;s log
+                    <span className="capture-modal-hint"> — start with the case (HOI/Hoag decided: …); it won&rsquo;t become a task</span>
                   </div>
                 );
               const split = splitCaptureLines(text.trim(), localTodayISO(), []);

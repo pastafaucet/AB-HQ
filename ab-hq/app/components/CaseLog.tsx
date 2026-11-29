@@ -98,7 +98,7 @@ export default function CaseLog({ matterId }: { matterId: string }) {
         <textarea
           className="drawer-select"
           rows={2}
-          placeholder="Add an update… (or type “decided: …” in Capture from anywhere)"
+          placeholder="Add an update, e.g. “OC will stipulate to the continuance.” Tick Decision for a call made, e.g. “No opposition to the continuance.”"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -123,7 +123,9 @@ export default function CaseLog({ matterId }: { matterId: string }) {
       {items === null && <div className="empty-note">Loading…</div>}
       {items && shown.length === 0 && (
         <div className="empty-note">
-          {only === "decisions" ? "No decisions logged yet." : "Nothing logged on this case yet."}
+          {only === "decisions"
+            ? "No decisions logged yet. From anywhere: ⌘K, then “HOI/Hoag decided: no opposition to the continuance”."
+            : "Nothing logged yet. From anywhere: ⌘K, then “HOI/Hoag - OC will stipulate” (an update) or “HOI/Hoag decided: …” (a decision)."}
         </div>
       )}
       {visible.map((it) => (
