@@ -50,10 +50,9 @@
   --p3: #5b8cff;
   --p4: #6f7787;
 
-  /* Fonts (wired to next/font variables) */
-  --font-serif: "Newsreader", Georgia, serif;
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* Fonts: --font-serif / --font-sans / --font-mono are set on <html> by
+     next/font/local in app/layout.tsx (files in app/fonts). Don't redefine
+     them here: a :root value would win and point at fonts never loaded. */
 
   /* Metrics */
   --aside-w: 248px;
