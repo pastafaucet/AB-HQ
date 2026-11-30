@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { captureEntry, type CaptureItem, type CaptureResult } from "@/app/(app)/entry-actions";
 import { openDrawer } from "./drawers/bus";
 import { parseQuickAdd } from "@/lib/quick-parse";
@@ -42,6 +43,8 @@ interface Sent {
 }
 
 export default function CaptureOverlay() {
+  const pathname = usePathname() ?? "";
+  const onToday = pathname.startsWith("/plan/today");
   const [isOpen, setIsOpen] = useState(false);
   const [text, setText] = useState("");
   const [sent, setSent] = useState<Sent[]>([]);
@@ -115,7 +118,8 @@ export default function CaptureOverlay() {
     setText("");
     inputRef.current?.focus();
     (async () => {
-      const r = await captureEntry(raw);
+      // Opened from the Today page: a task with no date lands on today.
+      const r = await captureEntry(raw, { onToday: onToday });
       setSent((prev) =>
         prev.map((s) =>
           s.id === id
@@ -213,7 +217,11 @@ export default function CaptureOverlay() {
                       · {p.type.toUpperCase()}
                     </span>
                   )}
-                  {p.dateLabel && <span className="qp-chip"> · {p.dateLabel}</span>}
+                  {p.dateLabel ? (
+                    <span className="qp-chip"> · {p.dateLabel}</span>
+                  ) : (
+                    onToday && p.type !== "Event" && <span className="qp-chip"> · TODAY</span>
+                  )}
                   {p.timeLabel && <span className="qp-chip"> · {p.timeLabel}</span>}
                   {p.durationLabel && (
                     <span className="qp-chip"> · {p.durationLabel}</span>

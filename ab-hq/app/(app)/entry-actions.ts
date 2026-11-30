@@ -14,7 +14,7 @@ import {
   type EntryRowDB,
 } from "@/lib/entry-map";
 import { hasTimeEntry } from "@/lib/time-entry";
-import { leadingSlashMatter, matchMatter, splitCaptureLines, type CaptureLine } from "@/lib/capture-lines";
+import { defaultCaptureDate, leadingSlashMatter, matchMatter, splitCaptureLines, type CaptureLine } from "@/lib/capture-lines";
 import { isDecisionText } from "@/lib/case-log";
 import { captureTime, type TimeCaptureResult } from "./hours-actions";
 
@@ -54,7 +54,8 @@ async function captureOne(
   text: string,
   tenths: number | null,
   ctx: RoutingContext,
-  line?: CaptureLine // set for one line of a multi-line capture: its date, time and matter win
+  line?: CaptureLine, // set for one line of a multi-line capture: its date, time and matter win
+  onToday = false // Capture opened from the Today page: a dateless task lands on today
 ): Promise<CaptureResult> {
   const sb = getSupabase();
 
@@ -151,6 +152,7 @@ async function captureOne(
       route.priority = route.priority ?? parsed.priority ?? null;
     }
   }
+  route.doDate = defaultCaptureDate(route.kind, route.doDate, onToday, todayISO());
 
   // Derive a task when the entry implies one.
   let taskId: string | null = null;
@@ -195,7 +197,7 @@ async function captureOne(
       if (route.doDate) {
         const [, m, d] = route.doDate.split("-").map(Number);
         const MO = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-        let when = `${MO[m - 1]} ${d}`;
+        let when = route.doDate === todayISO() ? `today, ${MO[m - 1]} ${d}` : `${MO[m - 1]} ${d}`;
         if (route.doTime) {
           const [h, min] = route.doTime.split(":").map(Number);
           const ap = h >= 12 ? "p" : "a";
@@ -259,7 +261,8 @@ async function captureOne(
  * CoCo re same (.2); …" — is split into one entry per activity, each with its
  * billed tenths, each routed on its own.
  */
-export async function captureEntry(raw: string): Promise<CaptureResult> {
+export async function captureEntry(raw: string, opts: { onToday?: boolean } = {}): Promise<CaptureResult> {
+  const onToday = !!opts.onToday;
   const clean = raw.trim();
   if (!clean) return { ok: false, error: "Empty entry." };
 
@@ -295,7 +298,7 @@ export async function captureEntry(raw: string): Promise<CaptureResult> {
   const lines = splitCaptureLines(clean, todayISO(), ctx.matters);
   if (lines) {
     const results = await Promise.all(
-      lines.map((l) => captureOne(l.header ? `${l.header}\n${l.line}` : l.line, null, ctx, l))
+      lines.map((l) => captureOne(l.header ? `${l.header}\n${l.line}` : l.line, null, ctx, l, onToday))
     );
     revalidate();
     const items: CaptureItem[] = results.map((r) => ({
@@ -320,7 +323,7 @@ export async function captureEntry(raw: string): Promise<CaptureResult> {
 
   const segments = splitBillingLine(clean);
   if (segments.length === 1) {
-    const r = await captureOne(segments[0].text, segments[0].tenths, ctx);
+    const r = await captureOne(segments[0].text, segments[0].tenths, ctx, undefined, onToday);
     if (r.ok && segments[0].tenths) {
       r.label = [
         `.${segments[0].tenths} logged`,
@@ -331,7 +334,7 @@ export async function captureEntry(raw: string): Promise<CaptureResult> {
     return r;
   }
 
-  const results = await Promise.all(segments.map((s) => captureOne(s.text, s.tenths, ctx)));
+  const results = await Promise.all(segments.map((s) => captureOne(s.text, s.tenths, ctx, undefined, onToday)));
   revalidate();
   const okCount = results.filter((r) => r.ok).length;
   const totalTenths = segments.reduce((a, s) => a + (s.tenths ?? 0), 0);

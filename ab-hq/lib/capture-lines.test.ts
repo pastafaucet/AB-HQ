@@ -66,3 +66,14 @@ test("matter rules: exact words with any separator, X/Gen = the client's own cas
   assert.ok("problem" in matchMatter("COLA/Hernandez", MATTERS));
   assert.ok("problem" in matchMatter("COLA/Gen", MATTERS)); // no standalone COLA case
 });
+
+test("Capture on the Today page: a dateless task lands on today; nothing else changes", async () => {
+  const { defaultCaptureDate } = await import("./capture-lines.ts");
+  const today = "2026-11-30";
+  // "Espino - Review M/C letter p1" typed on Today: a task with no date → today
+  assert.equal(defaultCaptureDate("task", null, true, today), today);
+  assert.equal(defaultCaptureDate("task", "2026-12-04", true, today), "2026-12-04"); // its own date wins
+  assert.equal(defaultCaptureDate("task", null, false, today), null); // other screens: unchanged (Inbox)
+  assert.equal(defaultCaptureDate("event", null, true, today), null);
+  assert.equal(defaultCaptureDate("log", null, true, today), null);
+});

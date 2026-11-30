@@ -305,3 +305,13 @@ export function proposeBillingNames(
     return { caseId: c.id, proposal, others: proposal ? [] : all.length > 1 ? all : [] };
   });
 }
+
+/**
+ * Capture opened from the Today page (Andy, 2026-11-30): a task with no date
+ * of its own lands on today (so it's To Do, not waiting in the Inbox). Only
+ * plain tasks; events, logs, notes and decisions keep their own rules, and
+ * Capture from any other screen is unchanged.
+ */
+export function defaultCaptureDate(kind: string, doDate: string | null, onToday: boolean, today: string): string | null {
+  return !doDate && onToday && kind === "task" ? today : doDate;
+}
