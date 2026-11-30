@@ -188,7 +188,8 @@ export default function CasesClient({
                 key={c.id}
                 className={`case-card clickable${closed ? " is-closed" : ""}`}
                 onClick={() => router.push(`/work/cases/${c.id}`)}
-                title="Edit case"
+                onMouseEnter={() => router.prefetch(`/work/cases/${c.id}`)}
+                title="Open the case file"
               >
                 <div className="case-name">{c.name}</div>
                 <div className="case-sub">

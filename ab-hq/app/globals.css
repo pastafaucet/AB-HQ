@@ -5713,3 +5713,9 @@ button.capture-item-label:hover {
 .cf-details dt { color: var(--muted); }
 .cf-details dd { margin: 0; color: var(--ink-body); overflow-wrap: anywhere; }
 .cf-side-actions { display: flex; gap: 8px; }
+.cf-loading-title { color: var(--ink-2); }
+.cf-skel-row { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line-row); }
+.cf-skel { display: block; height: 12px; border-radius: 6px; background: var(--inset); animation: cf-pulse 1.2s ease-in-out infinite; }
+.cf-skel-date { width: 52px; flex: none; }
+.cf-skel-box { height: 120px; animation: cf-pulse 1.2s ease-in-out infinite; }
+@keyframes cf-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
