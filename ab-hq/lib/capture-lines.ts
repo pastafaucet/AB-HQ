@@ -315,3 +315,43 @@ export function proposeBillingNames(
 export function defaultCaptureDate(kind: string, doDate: string | null, onToday: boolean, today: string): string | null {
   return !doDate && onToday && kind === "task" ? today : doDate;
 }
+
+// ---------------- "new case:" in Capture (2026-11-30) ----------------
+
+export interface NewCaseParse {
+  name: string; // the case name as typed ("COLA - Espino")
+  billable: boolean | null; // null = not said
+  increment: 0.1 | 0.25 | null; // null = not said
+}
+
+/**
+ * "new case: COLA - Espino, billable, tenths" (or "new matter:"). Only an
+ * explicit prefix creates a case; a plain task line never does. The name is
+ * everything before the first comma; the rest may say billable / non-billable
+ * and tenths / quarters (or 0.1 / 0.25), in any order.
+ */
+export function parseNewCase(text: string): NewCaseParse | null {
+  const m = text.trim().match(/^new\s+(?:case|matter)\s*:\s*([\s\S]+)$/i);
+  if (!m) return null;
+  const [rawName, ...rest] = m[1].split(",");
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (!name) return null;
+  let billable: boolean | null = null;
+  let increment: 0.1 | 0.25 | null = null;
+  for (const part of rest.map((p) => p.trim().toLowerCase())) {
+    if (/^non[\s-]?billable$/.test(part)) billable = false;
+    else if (/^billable$/.test(part)) billable = true;
+    else if (/^(tenths?|0?\.1)$/.test(part)) increment = 0.1;
+    else if (/^(quarters?|0?\.25)$/.test(part)) increment = 0.25;
+  }
+  return { name, billable, increment };
+}
+
+/** The Clients-tab name for a new case, in the sheet's slash style: "COLA - Espino" → "COLA/Espino". */
+export function billingNameFor(caseName: string): string {
+  const parts = caseName
+    .split(/\s+v(?:s)?\.?\s+|\s*\/\s*|\s+[-–—]\s+/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.join("/");
+}

@@ -74,15 +74,7 @@ export async function syncClientRows(
     for (const n of wanted) {
       if (have.has(n.toLowerCase())) continue;
       // A name one or two letters off an existing row is a typo, not a new matter: don't add a duplicate.
-      const close = clients.find((c) => {
-        const a = squash(c.name);
-        const b = squash(n);
-        if (a === b) return true;
-        // "COLA/Medrano 1" next to "COLA/Medrano" is a numbered sibling, not a typo.
-        const stem = (x: string) => x.replace(/\d+$/, "");
-        if (/\d$/.test(a) !== /\d$/.test(b) || (/\d$/.test(a) && stem(a) === stem(b))) return false;
-        return Math.min(a.length, b.length) >= 6 && editDistance(a, b) <= 2;
-      });
+      const close = nearClient(n, clients);
       if (close) {
         nearMisses.push({ name: n, suggestion: close.name });
         continue;
@@ -101,6 +93,19 @@ export async function syncClientRows(
   } catch (e) {
     return { added: [], activated: 0, nearMisses: [], error: e instanceof Error ? e.message : "Couldn't update the Clients tab." };
   }
+}
+
+/** An existing Clients row one or two letters off `name` (a typo, not a new matter), if any. */
+export function nearClient<T extends { name: string }>(name: string, clients: T[]): T | undefined {
+  const b = squash(name);
+  // "COLA/Medrano 1" next to "COLA/Medrano" is a numbered sibling, not a typo.
+  const stem = (x: string) => x.replace(/\d+$/, "");
+  return clients.find((c) => {
+    const a = squash(c.name);
+    if (a === b) return true;
+    if (/\d$/.test(a) !== /\d$/.test(b) || (/\d$/.test(a) && stem(a) === stem(b))) return false;
+    return Math.min(a.length, b.length) >= 6 && editDistance(a, b) <= 2;
+  });
 }
 
 /** A case was closed: mark its Clients row Inactive, unless another open case still bills to it. */

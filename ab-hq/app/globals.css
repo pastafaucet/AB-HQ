@@ -5816,3 +5816,9 @@ button.capture-item-label:hover {
 .media-with-label { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; color: var(--muted); margin-right: 4px; }
 .media-with .ov-chip[data-on="true"] { color: var(--ink); border-color: var(--violet); background: var(--inset); }
 .media-with-text { font-size: 12.5px; color: var(--violet); }
+
+/* "new case:" in Capture (2026-11-30) */
+.new-case-ask { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.new-case-q { font-size: 13px; color: var(--ink-2); }
+.new-case-q b { color: var(--ink-strong); font-weight: 600; }
+.new-case-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

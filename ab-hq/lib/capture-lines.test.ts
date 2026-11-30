@@ -77,3 +77,20 @@ test("Capture on the Today page: a dateless task lands on today; nothing else ch
   assert.equal(defaultCaptureDate("event", null, true, today), null);
   assert.equal(defaultCaptureDate("log", null, true, today), null);
 });
+
+test("new case: parsing, the sheet-style billing name, and linking to an existing Clients row", async () => {
+  const { parseNewCase, billingNameFor, proposeBillingNames } = await import("./capture-lines.ts");
+  assert.deepEqual(parseNewCase("new case: COLA - Espino, billable, tenths"), { name: "COLA - Espino", billable: true, increment: 0.1 });
+  assert.deepEqual(parseNewCase("New matter: HOI v. Hoag, non-billable, quarters"), { name: "HOI v. Hoag", billable: false, increment: 0.25 });
+  assert.deepEqual(parseNewCase("new case: COLA - Santana"), { name: "COLA - Santana", billable: null, increment: null });
+  assert.equal(parseNewCase("Espino - review new case law p1"), null); // a plain task never creates a case
+  assert.equal(parseNewCase("COLA - Espino, billable, tenths"), null);
+  assert.equal(billingNameFor("COLA - Espino"), "COLA/Espino");
+  assert.equal(billingNameFor("HOI v. Hoag"), "HOI/Hoag");
+  // COLA/Espino already on the Clients tab → it's the match, so no new row is needed.
+  const [p] = proposeBillingNames(
+    [{ id: "new", name: "COLA - Espino", client: "COLA" }],
+    [{ name: "COLA/Espino", active: true, aliases: [] }, { name: "COLA/Espinoza", active: true, aliases: [] }]
+  );
+  assert.equal(p.proposal, "COLA/Espino");
+});

@@ -14,9 +14,10 @@ import {
   type EntryRowDB,
 } from "@/lib/entry-map";
 import { hasTimeEntry } from "@/lib/time-entry";
-import { defaultCaptureDate, leadingSlashMatter, matchMatter, splitCaptureLines, type CaptureLine } from "@/lib/capture-lines";
+import { defaultCaptureDate, leadingSlashMatter, parseNewCase, matchMatter, splitCaptureLines, type CaptureLine } from "@/lib/capture-lines";
 import { isDecisionText } from "@/lib/case-log";
 import { captureTime, type TimeCaptureResult } from "./hours-actions";
+import { createCaseFromCapture, type NewCaseResult } from "./case-capture-actions";
 
 function revalidate() {
   revalidatePath("/work/inbox");
@@ -36,6 +37,7 @@ export interface CaptureResult {
   taskId?: string | null; // the task or event created, if any
   matterProblem?: string | null; // a typed matter that matched no case ("No case matches …")
   items?: CaptureItem[]; // one per line of a multi-line capture
+  newCase?: NewCaseResult; // "new case: …": the case created, or what the card must ask
 }
 
 export interface CaptureItem {
@@ -265,6 +267,14 @@ export async function captureEntry(raw: string, opts: { onToday?: boolean } = {}
   const onToday = !!opts.onToday;
   const clean = raw.trim();
   if (!clean) return { ok: false, error: "Empty entry." };
+
+  // "new case: COLA - Espino, billable, tenths" (or "new matter:") creates a
+  // case and links its billing name. Only this explicit prefix ever does.
+  const nc = !clean.includes("\n") ? parseNewCase(clean) : null;
+  if (nc) {
+    const newCase = await createCaseFromCapture(nc.name, nc.billable, nc.increment, clean);
+    return { ok: newCase.ok, newCase, error: newCase.ok ? undefined : newCase.error };
+  }
 
   // A time in parentheses makes it a time entry: it goes to the hours sheet
   // (the record), checked before any task/event parsing.

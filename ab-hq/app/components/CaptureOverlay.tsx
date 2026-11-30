@@ -6,7 +6,9 @@ import { captureEntry, type CaptureItem, type CaptureResult } from "@/app/(app)/
 import { openDrawer } from "./drawers/bus";
 import { parseQuickAdd } from "@/lib/quick-parse";
 import { hasTimeEntry } from "@/lib/time-entry";
-import { splitCaptureLines } from "@/lib/capture-lines";
+import { parseNewCase, splitCaptureLines, billingNameFor } from "@/lib/capture-lines";
+import NewCaseCard from "./NewCaseCard";
+import type { NewCaseResult } from "@/app/(app)/case-capture-actions";
 import { isDecisionText } from "@/lib/case-log";
 
 function fmt12(hhmm: string): string {
@@ -40,6 +42,7 @@ interface Sent {
   label: string; // routing outcome line
   time?: TimeCaptureResult; // a time entry for the hours sheet
   items?: CaptureItem[]; // one per line of a multi-line capture
+  newCase?: NewCaseResult; // "new case: …"
 }
 
 export default function CaptureOverlay() {
@@ -90,6 +93,11 @@ export default function CaptureOverlay() {
   }, [open, close, isOpen]);
 
   function describe(r: CaptureResult): string {
+    if (r.newCase) {
+      if (r.newCase.status === "created") return `new case: ${r.newCase.name}`;
+      if (r.newCase.status === "needs") return "new case: two questions";
+      return "new case not created";
+    }
     if (r.time) {
       const bits: string[] = [];
       if (r.time.logged.length) bits.push(`${r.time.logged.length} logged to the hours sheet`);
@@ -123,7 +131,7 @@ export default function CaptureOverlay() {
       setSent((prev) =>
         prev.map((s) =>
           s.id === id
-            ? { ...s, state: (r.ok ? "done" : "error") as Sent["state"], label: describe(r), time: r.time, items: r.items }
+            ? { ...s, state: (r.ok ? "done" : "error") as Sent["state"], label: describe(r), time: r.time, items: r.items, newCase: r.newCase }
             : s
         )
       );
@@ -163,7 +171,7 @@ export default function CaptureOverlay() {
                 every tuesday &nbsp;·&nbsp; AB 218 - review memo (.4) = hours sheet
                 &nbsp;·&nbsp; 2-3:30pm &nbsp;·&nbsp; case names auto-file
                 <br />
-                HOI/Hoag - OC will stipulate = case log &nbsp;·&nbsp; HOI/Hoag decided: no opposition = ◆ decision
+                HOI/Hoag - OC will stipulate = case log &nbsp;·&nbsp; HOI/Hoag decided: no opposition = ◆ decision &nbsp;·&nbsp; new case: COLA - Espino, billable, tenths
               </div>
             )}
             {(() => {
@@ -175,6 +183,19 @@ export default function CaptureOverlay() {
                     <span className="capture-modal-hint">
                       {" "}
                       — matter - task (.4); task (.2) · one entry per line (Shift+Enter) · a date at the start of a line sets that line; a date line above (&ldquo;For 11/6:&rdquo;) sets every line under it
+                    </span>
+                  </div>
+                );
+              const nc = !text.includes("\n") ? parseNewCase(text.trim()) : null;
+              if (nc)
+                return (
+                  <div className="quick-parse-hint">
+                    ↳ new case → Cases, billing name {billingNameFor(nc.name)}
+                    <span className="capture-modal-hint">
+                      {" "}
+                      — {[nc.billable === null ? null : nc.billable ? "billable" : "non-billable", nc.increment === 0.1 ? "tenths" : nc.increment === 0.25 ? "quarters" : null]
+                        .filter(Boolean)
+                        .join(", ") || "add “, billable, tenths” or it asks if the Clients tab needs a new row"}
                     </span>
                   </div>
                 );
@@ -257,6 +278,7 @@ export default function CaptureOverlay() {
                       {s.state === "pending" ? "⋯ routing" : s.label}
                     </span>
                     {s.time && <TimeCaptureResults result={s.time} />}
+                    {s.newCase && <NewCaseCard result={s.newCase} raw={s.raw} />}
                     {s.items && (
                       <div className="capture-items">
                         {s.items.map((it, i) => (
