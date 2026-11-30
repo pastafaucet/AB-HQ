@@ -5719,3 +5719,33 @@ button.capture-item-label:hover {
 .cf-skel-date { width: 52px; flex: none; }
 .cf-skel-box { height: 120px; animation: cf-pulse 1.2s ease-in-out infinite; }
 @keyframes cf-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* Work → Log (2026-11-30): every case's log and billing, day by day */
+.wl-nav { display: flex; gap: 6px; }
+.wl-nav button { min-width: 38px; font-size: 16px; }
+.wl-bar { justify-content: space-between; }
+.wl-range { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.wl-range input { width: 150px; }
+.wl-day { margin-top: 18px; }
+.wl-day-head { display: flex; align-items: center; gap: 10px; }
+.wl-today { color: var(--accent-2); }
+.wl-case {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-row);
+}
+.wl-case-name { font-size: 13.5px; color: var(--ink); padding-top: 2px; overflow-wrap: anywhere; }
+.wl-case-name a { color: inherit; text-decoration: none; }
+.wl-case-name a:hover { color: var(--accent-2); }
+.wl-case-name span { color: var(--ink-2); }
+.wl-item { margin-bottom: 8px; }
+.wl-item:last-child { margin-bottom: 0; }
+.wl-item .cf-tag { margin-right: 8px; }
+.wl-text { font-size: 14px; line-height: 1.5; color: var(--ink-body); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
+.wl-item.is-decision .wl-text { color: var(--ink); }
+.wl-billed { color: var(--ink-body-2); font-size: 13.5px; }
+@media (max-width: 760px) {
+  .wl-case { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

@@ -413,6 +413,13 @@ export async function getLastBilledByClient(): Promise<Map<string, string>> {
   return last;
 }
 
+/** Every logged row from `start` through `end` (all clients), for the Log view. */
+export async function getRowsInRange(start: string, end: string): Promise<{ date: string; client: string; hours: number; billable: boolean; description: string }[]> {
+  return (await readLoggedRows())
+    .filter((r) => r.iso >= start && r.iso <= end)
+    .map((r) => ({ date: r.iso, client: r.client, hours: round2(r.hours), billable: r.billable, description: r.description }));
+}
+
 /** Every logged row for one Clients name, newest first: the case file's billing history. */
 export async function getClientRows(name: string): Promise<{ date: string; hours: number; description: string }[]> {
   const k = name.trim().toLowerCase();
