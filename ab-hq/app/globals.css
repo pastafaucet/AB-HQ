@@ -5806,3 +5806,7 @@ button.capture-item-label:hover {
   .mit-row:has(.cc-chips) .mit-body { flex: 1 1 100%; }
   .mit-row .cc-chips { flex: 1 1 100%; justify-content: flex-start; margin-top: 8px; }
 }
+.hv-review-note { margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--inset); font-size: 13px; color: var(--ink-2); max-width: 860px; }
+.hv-bar b { color: var(--ink); font-family: var(--font-mono); }
+.hv-keep { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; color: var(--ink-2); min-width: 52px; cursor: pointer; }
+.hv-item.is-off .hv-keep span { color: var(--faint); }

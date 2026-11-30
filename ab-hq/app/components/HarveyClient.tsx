@@ -116,23 +116,49 @@ export default function HarveyClient({ today, compact = false, defaultDate }: { 
 
       {items && items.length > 0 && (
         <>
+          <div className="hv-review-note">
+            Nothing is logged yet. Check the updates you want, fix any text or case, then click Log. Unchecked ones are
+            thrown away.
+          </div>
           <div className="hv-bar">
             <span>
-              {items.length} update{items.length === 1 ? "" : "s"} found
-              {unmatched ? ` · ${unmatched} with no case (pick one or leave unchecked)` : ""}
+              <b>{toSave.length}</b> of {items.length} selected
+              {unmatched ? ` · ${unmatched} with no case (pick one to include it)` : ""}
             </span>
+            <button
+              type="button"
+              className="tc-link"
+              onClick={() => setItems((prev) => prev?.map((x) => ({ ...x, keep: !!x.matterId })) ?? prev)}
+            >
+              Select all
+            </button>
+            <button type="button" className="tc-link" onClick={() => setItems((prev) => prev?.map((x) => ({ ...x, keep: false })) ?? prev)}>
+              Select none
+            </button>
             <span className="bl-spacer" />
             <button type="button" className="tc-secondary" onClick={() => setItems(null)} disabled={saving}>
               Back to the paste
             </button>
             <button type="button" className="tc-primary" disabled={saving || !toSave.length} onClick={save}>
-              {saving ? "Saving…" : `Save ${toSave.length}`}
+              {saving
+                ? "Logging…"
+                : toSave.length
+                  ? `Log ${toSave.length} selected${toSave.some((i) => i.keepTask && i.task?.title.trim()) ? ` + ${toSave.filter((i) => i.keepTask && i.task?.title.trim()).length} task${toSave.filter((i) => i.keepTask && i.task?.title.trim()).length === 1 ? "" : "s"}` : ""}`
+                  : "Nothing selected"}
             </button>
           </div>
           {items.map((it, i) => (
             <div key={i} className={`hv-item${it.keep ? "" : " is-off"}`}>
               <div className="hv-item-head">
-                <input type="checkbox" checked={it.keep} onChange={(e) => patch(i, { keep: e.target.checked })} />
+                <label className="hv-keep" title={it.matterId ? "Log this update" : "Pick a case first"}>
+                  <input
+                    type="checkbox"
+                    checked={it.keep}
+                    disabled={!it.matterId}
+                    onChange={(e) => patch(i, { keep: e.target.checked })}
+                  />
+                  <span>{it.keep ? "Log" : "Skip"}</span>
+                </label>
                 <select
                   className="drawer-select hv-case"
                   value={it.matterId ?? ""}
