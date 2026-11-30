@@ -68,8 +68,32 @@ export async function getMorningExtras(today: string): Promise<{ body: MorningBo
   };
 }
 
-export async function getEveningExtras(today: string): Promise<{ todayLog: TodayLogItem[]; timeCheck: { date: string; hours: number | null } | null }> {
-  const log = await getDayLog(today, today).catch(() => null);
+const REL_ORDER = ["wife", "husband", "partner", "child", "son", "daughter"];
+
+export async function getEveningExtras(today: string): Promise<{
+  todayLog: TodayLogItem[];
+  timeCheck: { date: string; hours: number | null } | null;
+  personalPeople: { id: string; name: string }[];
+  mediaWith: Record<string, string[]>;
+}> {
+  const sb = getSupabase();
+  const [log, peopleRes, withRes] = await Promise.all([
+    getDayLog(today, today).catch(() => null),
+    sb.from("people").select("id,name,relationship").eq("domain", "Personal"),
+    sb.from("media_log_people").select("media_id,people(name),media_log!inner(date)").eq("media_log.date", today),
+  ]);
+  // Family first (in REL_ORDER), then everyone else by name; empty before migration 0020.
+  const personalPeople = ((peopleRes.error ? [] : peopleRes.data ?? []) as { id: string; name: string; relationship: string | null }[])
+    .sort((a, b) => {
+      const ra = REL_ORDER.indexOf((a.relationship ?? "").toLowerCase());
+      const rb = REL_ORDER.indexOf((b.relationship ?? "").toLowerCase());
+      return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb) || a.name.localeCompare(b.name);
+    })
+    .map((p) => ({ id: p.id, name: p.name }));
+  const mediaWith: Record<string, string[]> = {};
+  for (const r of (withRes.error ? [] : withRes.data ?? []) as unknown as { media_id: string; people: { name: string } | null }[]) {
+    if (r.people) (mediaWith[r.media_id] ??= []).push(r.people.name);
+  }
   const todayLog: TodayLogItem[] = [];
   let hours: number | null = log?.sheetError ? null : 0;
   for (const d of log?.days ?? [])
@@ -79,6 +103,8 @@ export async function getEveningExtras(today: string): Promise<{ todayLog: Today
     }
   if (!log) hours = null;
   return {
+    personalPeople,
+    mediaWith,
     todayLog: todayLog.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "decision" ? -1 : 1)),
     timeCheck: isWeekday(today) ? { date: today, hours: hours === null ? null : Math.round(hours * 100) / 100 } : null,
   };

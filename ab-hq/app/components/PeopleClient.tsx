@@ -11,9 +11,11 @@ type SortKey = "name" | "cases";
 export default function PeopleClient({
   people: initialPeople,
   matters,
+  newDomain,
 }: {
   people: PersonRow[];
   matters: MatterOption[];
+  newDomain?: "Work" | "Personal"; // set by the toggle; undefined on All
 }) {
   const [people, setPeople] = useState<PersonRow[]>(initialPeople);
   const [q, setQ] = useState("");
@@ -39,7 +41,7 @@ export default function PeopleClient({
     if (!name) return;
     setQuickName("");
     startTransition(async () => {
-      const r = await createPerson(name);
+      const r = await createPerson(name, newDomain);
       if (r.ok && r.id) {
         const created: PersonRow = {
           id: r.id,
@@ -49,6 +51,7 @@ export default function PeopleClient({
           phone: null,
           notes: null,
           links: [],
+          ...(initialPeople.some((x) => x.domain !== undefined) ? { domain: newDomain ?? "Work", relationship: null, birthday: null, anniversary: null } : {}),
         };
         setPeople((prev) => [created, ...prev]);
         setOpenId(r.id);
@@ -137,6 +140,8 @@ export default function PeopleClient({
               >
                 <div className="case-name person-card-name">{p.name}</div>
                 <div className="case-sub">
+                  {p.domain === "Personal" && <span className="person-personal">PERSONAL</span>}
+                  {p.relationship && <span>{p.relationship.toUpperCase()}</span>}
                   {p.org && <span>{p.org.toUpperCase()}</span>}
                   {roles.length > 0 && (
                     <span className="case-stage">{roles.join(" · ").toUpperCase()}</span>
@@ -144,9 +149,13 @@ export default function PeopleClient({
                 </div>
                 <div className="case-card-mid">
                   <span className="case-count">
-                    {p.links.length === 0
-                      ? "NO CASES"
-                      : `${active} ACTIVE${closed ? ` · ${closed} CLOSED` : ""}`}
+                    {p.domain === "Personal" && p.links.length === 0
+                      ? p.birthday
+                        ? `BIRTHDAY ${new Date(`${p.birthday}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase()}`
+                        : "NO BIRTHDAY YET"
+                      : p.links.length === 0
+                        ? "NO CASES"
+                        : `${active} ACTIVE${closed ? ` · ${closed} CLOSED` : ""}`}
                   </span>
                 </div>
                 <div className="case-card-foot">

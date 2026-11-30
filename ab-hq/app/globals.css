@@ -5810,3 +5810,9 @@ button.capture-item-label:hover {
 .hv-bar b { color: var(--ink); font-family: var(--font-mono); }
 .hv-keep { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; color: var(--ink-2); min-width: 52px; cursor: pointer; }
 .hv-item.is-off .hv-keep span { color: var(--faint); }
+.person-personal { color: var(--violet); }
+.person-domain { flex-wrap: wrap; }
+.media-with { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+.media-with-label { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; color: var(--muted); margin-right: 4px; }
+.media-with .ov-chip[data-on="true"] { color: var(--ink); border-color: var(--violet); background: var(--inset); }
+.media-with-text { font-size: 12.5px; color: var(--violet); }

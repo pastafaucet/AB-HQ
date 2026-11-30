@@ -34,6 +34,8 @@ export default async function WindMode({ scope }: { scope: Scope }) {
       mediaTitles={data.mediaTitles}
       todayLog={extras.todayLog}
       timeCheck={extras.timeCheck}
+      personalPeople={extras.personalPeople}
+      mediaWith={extras.mediaWith}
     />
   );
 }

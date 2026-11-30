@@ -167,6 +167,11 @@ export interface PersonRow {
   phone: string | null;
   notes: string | null;
   links: PersonCaseLink[];
+  // Migration 0020; undefined before it runs.
+  domain?: "Work" | "Personal";
+  relationship?: string | null;
+  birthday?: string | null;
+  anniversary?: string | null;
 }
 
 export interface MatterOption {
@@ -176,13 +181,14 @@ export interface MatterOption {
 }
 
 /** Everyone in the system, with the cases they appear on — the People hub. */
-export async function getPeoplePageData(): Promise<{
+export async function getPeoplePageData(scope: Scope = "all"): Promise<{
   people: PersonRow[];
   matters: MatterOption[];
 }> {
   const sb = getSupabase();
+  const full = await sb.from("people").select("id,name,org,email,phone,notes,domain,relationship,birthday,anniversary").order("name");
   const [peopleRes, linksRes, mattersRes] = await Promise.all([
-    sb.from("people").select("id,name,org,email,phone,notes").order("name"),
+    full.error ? sb.from("people").select("id,name,org,email,phone,notes").order("name") : Promise.resolve(full),
     sb.from("matter_people").select("id,person_id,matter_id,role"),
     sb.from("matters").select("id,name,status,disposition"),
   ]);
@@ -219,10 +225,10 @@ export async function getPeoplePageData(): Promise<{
     linksByPerson.set(l.person_id, arr);
   }
 
-  const people: PersonRow[] = (peopleRes.data as Omit<PersonRow, "links">[]).map((p) => ({
-    ...p,
-    links: linksByPerson.get(p.id) ?? [],
-  }));
+  const people: PersonRow[] = (peopleRes.data as Omit<PersonRow, "links">[])
+    .map((p) => ({ ...p, links: linksByPerson.get(p.id) ?? [] }))
+    // The All / Work / Personal toggle (people without a domain yet count as Work).
+    .filter((p) => scope === "all" || (p.domain ?? "Work") === (scope === "work" ? "Work" : "Personal"));
 
   return { people, matters };
 }

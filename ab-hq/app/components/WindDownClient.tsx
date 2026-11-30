@@ -64,6 +64,8 @@ export default function WindDownClient({
   mediaTitles,
   todayLog,
   timeCheck,
+  personalPeople,
+  mediaWith,
 }: {
   today: string;
   tomorrow: string;
@@ -84,6 +86,8 @@ export default function WindDownClient({
   mediaTitles: { kind: string; title: string }[];
   todayLog: TodayLogItem[];
   timeCheck: { date: string; hours: number | null } | null; // null on weekends
+  personalPeople: { id: string; name: string }[];
+  mediaWith: Record<string, string[]>;
 }) {
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([
@@ -97,7 +101,10 @@ export default function WindDownClient({
   const [onTap, setOnTap] = useState(onTapForTomorrow ?? "");
   const [reflection, setReflection] = useState(initialReflection ?? "");
   const [journal, setJournal] = useState(life.journal ?? "");
-  const [media, setMedia] = useState(life.mediaToday);
+  const [media, setMedia] = useState<(typeof life.mediaToday[number] & { with?: string[] })[]>(() =>
+    life.mediaToday.map((m) => ({ ...m, with: mediaWith[m.id] }))
+  );
+  const [withIds, setWithIds] = useState<string[]>([]);
   const [mediaKind, setMediaKind] = useState<MediaItem["kind"]>("show");
   const [mediaTitle, setMediaTitle] = useState("");
   const [mediaNote, setMediaNote] = useState("");
@@ -373,12 +380,16 @@ export default function WindDownClient({
     if (!title) return;
     const note = mediaNote.trim() || null;
     const kind = mediaKind;
+    const people = personalPeople.filter((p) => withIds.includes(p.id));
     setMediaTitle("");
     setMediaNote("");
+    setWithIds([]);
     startTransition(async () => {
-      const r = await logMedia(today, kind, title, note);
-      if (r.ok && r.item) setMedia((prev) => [...prev, { ...r.item!, note: r.item!.note }]);
-      else flash(r.error ?? "Couldn't log.");
+      const r = await logMedia(today, kind, title, note, people);
+      if (r.ok && r.item) {
+        setMedia((prev) => [...prev, { ...r.item!, note: r.item!.note }]);
+        if (r.error) flash(r.error);
+      } else flash(r.error ?? "Couldn't log.");
     });
   }
 
@@ -709,7 +720,7 @@ export default function WindDownClient({
               </datalist>
               <input
                 className="intent-input media-note"
-                placeholder="with / note…"
+                placeholder="note…"
                 value={mediaNote}
                 onChange={(e) => setMediaNote(e.target.value)}
                 onKeyDown={(e) => {
@@ -720,10 +731,27 @@ export default function WindDownClient({
                 LOG
               </button>
             </div>
+            {personalPeople.length > 0 && (
+              <div className="media-with">
+                <span className="media-with-label">WITH</span>
+                {personalPeople.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="ov-chip"
+                    data-on={withIds.includes(p.id)}
+                    onClick={() => setWithIds((ids) => (ids.includes(p.id) ? ids.filter((x) => x !== p.id) : [...ids, p.id]))}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
             {media.map((m) => (
               <div key={m.id} className="media-row">
                 <span className="media-kind">{m.kind.toUpperCase()}</span>
                 <span className="media-title-text">{m.title}</span>
+                {m.with && m.with.length > 0 && <span className="media-with-text">with {m.with.join(", ")}</span>}
                 {m.note && <span className="media-note-text">{m.note}</span>}
                 <button
                   type="button"

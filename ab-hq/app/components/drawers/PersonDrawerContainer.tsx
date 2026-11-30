@@ -5,6 +5,7 @@ import type { PersonRow, MatterOption } from "@/lib/queries";
 import { listNotesForTarget, createNoteForTarget, type NoteStub } from "@/app/(app)/note-actions";
 import {
   updatePerson,
+  listMediaWithPerson,
   deletePerson,
   linkPersonToMatter,
   type PersonPatch,
@@ -20,11 +21,18 @@ function applyPersonPatch(p: PersonRow, patch: PersonPatch): PersonRow {
   if (patch.email !== undefined) next.email = patch.email;
   if (patch.phone !== undefined) next.phone = patch.phone;
   if (patch.notes !== undefined) next.notes = patch.notes;
+  if (patch.domain !== undefined) next.domain = patch.domain;
+  if (patch.relationship !== undefined) next.relationship = patch.relationship;
+  if (patch.birthday !== undefined) next.birthday = patch.birthday;
+  if (patch.anniversary !== undefined) next.anniversary = patch.anniversary;
   return next;
 }
 
 function fullPersonPatch(p: PersonRow): PersonPatch {
-  return { name: p.name, org: p.org, email: p.email, phone: p.phone, notes: p.notes };
+  const base: PersonPatch = { name: p.name, org: p.org, email: p.email, phone: p.phone, notes: p.notes };
+  // The 0020 fields only once the database has them (undefined before), or every save would fail.
+  if (p.domain !== undefined) Object.assign(base, { domain: p.domain, relationship: p.relationship ?? null, birthday: p.birthday ?? null, anniversary: p.anniversary ?? null });
+  return base;
 }
 
 /** A person drawer that owns its own loading and saving (People hub + drawer host). */
@@ -49,6 +57,7 @@ export default function PersonDrawerContainer({
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [notes, setNotes] = useState<NoteStub[]>([]);
   const [notesLoading, setNotesLoading] = useState(true);
+  const [media, setMedia] = useState<{ id: string; date: string; kind: string; title: string }[]>([]);
 
   function flash(msg: string) {
     setError(msg);
@@ -58,10 +67,11 @@ export default function PersonDrawerContainer({
   useEffect(() => {
     let live = true;
     (async () => {
-      const r = await listNotesForTarget("person", person.id);
+      const [r, m] = await Promise.all([listNotesForTarget("person", person.id), listMediaWithPerson(person.id)]);
       if (!live) return;
       setNotesLoading(false);
       if (r.ok) setNotes(r.notes);
+      if (m.ok) setMedia(m.items);
     })();
     return () => {
       live = false;
@@ -170,6 +180,7 @@ export default function PersonDrawerContainer({
         onOpenNote={(id) => openDrawer("note", id)}
         onNewNote={onNewNote}
         onOpenCase={(id) => openDrawer("case", id)}
+        media={media}
       />
       {error && <div className="toast">{error}</div>}
     </>

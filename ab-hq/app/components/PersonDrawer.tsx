@@ -35,6 +35,7 @@ export default function PersonDrawer({
   onOpenNote,
   onNewNote,
   onOpenCase,
+  media = [],
 }: {
   person: PersonRow;
   matters: MatterOption[];
@@ -50,6 +51,7 @@ export default function PersonDrawer({
   onOpenNote: (id: string) => void;
   onNewNote: () => void;
   onOpenCase?: (matterId: string) => void;
+  media?: { id: string; date: string; kind: string; title: string }[];
 }) {
   const [caseId, setCaseId] = useState("");
   const [role, setRole] = useState(ROLES[0]);
@@ -87,6 +89,43 @@ export default function PersonDrawer({
           rows={1}
           onChange={(e) => onField({ name: e.target.value })}
         />
+
+        {person.domain !== undefined && (
+          <div className="drawer-grid">
+            <div className="drawer-field">
+              <div className="drawer-label">PART OF</div>
+              <span className="case-log-filter person-domain">
+                {(["Work", "Personal"] as const).map((d) => (
+                  <button key={d} type="button" data-on={person.domain === d} onClick={() => onField({ domain: d })}>
+                    {d}
+                  </button>
+                ))}
+              </span>
+            </div>
+            <label className="drawer-field">
+              <div className="drawer-label">RELATIONSHIP</div>
+              <input
+                type="text"
+                className="drawer-select"
+                placeholder={person.domain === "Personal" ? "Wife, son, friend…" : "Opposing counsel, client…"}
+                value={person.relationship ?? ""}
+                onChange={(e) => onField({ relationship: e.target.value || null })}
+              />
+            </label>
+          </div>
+        )}
+        {person.domain === "Personal" && (
+          <div className="drawer-grid">
+            <label className="drawer-field">
+              <div className="drawer-label">BIRTHDAY</div>
+              <input type="date" className="drawer-select" value={person.birthday ?? ""} onChange={(e) => onField({ birthday: e.target.value || null })} />
+            </label>
+            <label className="drawer-field">
+              <div className="drawer-label">ANNIVERSARY</div>
+              <input type="date" className="drawer-select" value={person.anniversary ?? ""} onChange={(e) => onField({ anniversary: e.target.value || null })} />
+            </label>
+          </div>
+        )}
 
         <div className="drawer-grid">
           <label className="drawer-field">
@@ -136,6 +175,23 @@ export default function PersonDrawer({
           />
         </label>
 
+        {person.domain === "Personal" && (
+          <div className="drawer-field">
+            <div className="drawer-label">TOGETHER {media.length > 0 ? `· ${media.length}` : ""}</div>
+            {media.length === 0 && (
+              <div className="empty-note">Nothing logged yet. In Wind Down, tick their name under &ldquo;With&rdquo; when you log a show, movie, book or game.</div>
+            )}
+            {media.slice(0, 20).map((m) => (
+              <div key={m.id} className="person-row">
+                <span className="person-role">{m.kind.toUpperCase()}</span>
+                <span className="person-name">{m.title}</span>
+                <span className="person-org">{fmtStubDate(`${m.date}T12:00:00`)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {(person.domain !== "Personal" || person.links.length > 0) && (
         <div className="drawer-field">
           <div className="drawer-label">
             CASES {person.links.length > 0 ? `· ${person.links.length}` : ""}
@@ -192,12 +248,16 @@ export default function PersonDrawer({
             </button>
           </div>
         </div>
+        )}
 
         <div className="drawer-field">
           <div className="drawer-label">
             NOTES {notes.length > 0 ? `· ${notes.length}` : ""}
           </div>
           {notesLoading && <div className="empty-note">Loading…</div>}
+          {!notesLoading && notes.length === 0 && person.domain === "Personal" && (
+            <div className="empty-note">Gift ideas, plans, things to remember: add a note here and it stays linked to them.</div>
+          )}
           {!notesLoading && notes.length === 0 && (
             <div className="empty-note">No notes mention this person yet.</div>
           )}

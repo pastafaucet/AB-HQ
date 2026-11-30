@@ -30,13 +30,15 @@ export interface MediaItem {
   kind: "show" | "movie" | "game" | "book";
   title: string;
   note: string | null;
+  with?: string[]; // names of the people Andy watched/played/read with (migration 0020)
 }
 
 export async function logMedia(
   date: string,
   kind: MediaItem["kind"],
   title: string,
-  note: string | null
+  note: string | null,
+  people: { id: string; name: string }[] = []
 ): Promise<{ ok: boolean; error?: string; item?: MediaItem }> {
   const clean = title.trim();
   if (!clean) return { ok: false, error: "Title required." };
@@ -48,7 +50,15 @@ export async function logMedia(
     .single();
   revalidate();
   if (error || !data) return { ok: false, error: friendly(error?.message) };
-  return { ok: true, item: data as MediaItem };
+  const item = data as MediaItem;
+  if (people.length) {
+    const { error: linkErr } = await sb
+      .from("media_log_people")
+      .insert(people.map((p) => ({ media_id: item.id, person_id: p.id })));
+    if (linkErr) return { ok: true, item, error: "Logged, but \"with\" needs migration 0020 in Supabase." };
+    item.with = people.map((p) => p.name);
+  }
+  return { ok: true, item };
 }
 
 export async function deleteMedia(id: string): Promise<{ ok: boolean; error?: string }> {
