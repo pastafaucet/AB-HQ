@@ -187,7 +187,7 @@ export default function CasesClient({
               <div
                 key={c.id}
                 className={`case-card clickable${closed ? " is-closed" : ""}`}
-                onClick={() => setOpenId(c.id)}
+                onClick={() => router.push(`/work/cases/${c.id}`)}
                 title="Edit case"
               >
                 <div className="case-name">{c.name}</div>
@@ -232,10 +232,11 @@ export default function CasesClient({
                     className="case-tasks-link"
                     onClick={(e) => {
                       e.stopPropagation();
-                      router.push(`/work/cases/${c.id}`);
+                      setOpenId(c.id);
                     }}
+                    title="Quick edit in a drawer"
                   >
-                    FILE →
+                    EDIT
                   </button>
                   <button
                     type="button"

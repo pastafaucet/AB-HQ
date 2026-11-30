@@ -98,7 +98,8 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   function choose(h: JumpHit, goHome: boolean) {
     onClose();
-    if (goHome) router.push(homeHref(h));
+    // A case's home is its case file, so Enter goes there; other items open in a drawer.
+    if (goHome || h.kind === "case") router.push(homeHref(h));
     else openDrawer(h.kind, h.id);
   }
 
