@@ -98,6 +98,7 @@ export interface BodyPatch {
   carbsG?: number | null;
   fatG?: number | null;
   workout?: string | null;
+  steps?: number | null; // migration 0019
 }
 
 export async function saveBodyMetrics(
@@ -113,7 +114,11 @@ export async function saveBodyMetrics(
   if (patch.carbsG !== undefined) row.carbs_g = patch.carbsG;
   if (patch.fatG !== undefined) row.fat_g = patch.fatG;
   if (patch.workout !== undefined) row.workout = patch.workout;
+  if (patch.steps !== undefined) row.steps = patch.steps;
   const { error } = await sb.from("body_metrics").upsert(row, { onConflict: "date" });
+  if (error && patch.steps !== undefined && /steps/.test(error.message)) {
+    return { ok: false, error: "Steps need migration 0019 in Supabase first." };
+  }
   revalidate();
   return { ok: !error, error: friendly(error?.message) };
 }

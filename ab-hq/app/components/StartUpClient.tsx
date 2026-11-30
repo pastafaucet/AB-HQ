@@ -31,7 +31,10 @@ import {
 } from "@/app/(app)/time-actions";
 import { saveIntention } from "@/app/(app)/daily-actions";
 import TaskDrawer from "./TaskDrawer";
-import { HabitChecklist, BodyForm } from "./LifeBits";
+import BodyCard, { type MorningBody } from "./rituals/BodyCard";
+import TimeCheck from "./rituals/TimeCheck";
+import CarryChoices from "./rituals/CarryChoices";
+import HarveyClient from "./HarveyClient";
 import type { LifeData } from "@/lib/queries";
 import { applyChange, useDrawerChanges } from "./drawers/bus";
 
@@ -71,6 +74,8 @@ export default function StartUpClient({
   onTapFromYesterday,
   initialRunning,
   life,
+  morningBody,
+  timeCheck,
 }: {
   initialTasks: Task[];
   matters: Matter[];
@@ -81,6 +86,8 @@ export default function StartUpClient({
   onTapFromYesterday: string | null;
   initialRunning: RunningTimer | null;
   life: LifeData;
+  morningBody: MorningBody;
+  timeCheck: { date: string; hours: number | null };
 }) {
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
@@ -285,7 +292,10 @@ export default function StartUpClient({
 
   const open = tasks.filter((t) => t.status !== "Someday");
   const mits = tasks.filter((t) => t.mit);
-  const mitSlots = [0, 1, 2].map((i) => mits[i] ?? null);
+  // Yesterday's unfinished Top 3: decided one by one before today's slots (nothing drops silently).
+  const carry = mits.filter((t) => t.status !== "Done" && !!t.doDate && t.doDate < today);
+  const slotMits = mits.filter((t) => !carry.includes(t));
+  const mitSlots = [0, 1, 2].map((i) => slotMits[i] ?? null);
 
   const dueToday = open.filter((t) => !t.mit && coversDay(t, today));
   const overdue = open
@@ -408,9 +418,44 @@ export default function StartUpClient({
           </div>
         )}
 
-        <div className="section-head" style={{ marginTop: 0 }}>
+        {life.lifeReady && (
+          <>
+            <div className="section-label tight">BODY</div>
+            <BodyCard body={morningBody} onError={flash} />
+          </>
+        )}
+
+        <div className="section-label">TIME</div>
+        <TimeCheck date={timeCheck.date} hours={timeCheck.hours} title="Last workday" />
+
+        <details className="ritual-fold">
+          <summary>
+            <span className="section-label">YESTERDAY&rsquo;S EMAIL</span>
+            <span className="ritual-fold-hint">paste the Harvey summary · optional</span>
+          </summary>
+          <HarveyClient compact today={today} defaultDate={morningBody.yesterday} />
+        </details>
+
+        {carry.length > 0 && (
+          <>
+            <div className="section-label overdue">
+              UNFINISHED FROM YOUR TOP 3 · {carry.length} — DECIDE EACH
+            </div>
+            {carry.map((t) => (
+              <div key={t.id} className="mit-row" style={{ borderLeftColor: PRI_COLOR[t.priority] }}>
+                <div className="mit-body clickable" onClick={() => openExisting(t.id)}>
+                  <div className="mit-title">{t.title}</div>
+                  <Meta t={t} />
+                </div>
+                <CarryChoices keepDate={today} keepLabel="KEEP IN TOP 3" onPatch={(p) => savePatch(t.id, p)} />
+              </div>
+            ))}
+          </>
+        )}
+
+        <div className="section-head">
           <div className="section-label">
-            TODAY&rsquo;S COMMITMENT · {mits.length}/3
+            TODAY&rsquo;S COMMITMENT · {slotMits.length}/3
           </div>
           {loadNote && <div className="su-load-note">{loadNote}</div>}
         </div>
@@ -599,19 +644,6 @@ export default function StartUpClient({
           ))}
           {schedule.length === 0 && <div className="empty-note">No timed events yet.</div>}
         </div>
-
-        {life.lifeReady && (
-          <>
-            <div className="rail-block">
-              <div className="rail-label">MORNING ROUTINE</div>
-              <HabitChecklist habits={life.habits} today={today} onError={flash} />
-            </div>
-            <div className="rail-block">
-              <div className="rail-label">BODY — THIS MORNING</div>
-              <BodyForm body={life.body} today={today} mode="morning" onError={flash} />
-            </div>
-          </>
-        )}
 
         <div className="rail-block">
           <div className="rail-label">AT A GLANCE</div>

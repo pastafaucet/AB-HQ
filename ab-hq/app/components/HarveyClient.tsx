@@ -13,8 +13,8 @@ interface Draft extends HarveyItem {
  * Work → Updates: paste the Harvey daily summary, review what it found on each
  * case, keep or fix each item, then save them to the case logs (and tasks).
  */
-export default function HarveyClient({ today }: { today: string }) {
-  const [date, setDate] = useState(today);
+export default function HarveyClient({ today, compact = false, defaultDate }: { today: string; compact?: boolean; defaultDate?: string }) {
+  const [date, setDate] = useState(defaultDate ?? today);
   const [text, setText] = useState("");
   const [items, setItems] = useState<Draft[] | null>(null);
   const [cases, setCases] = useState<{ id: string; name: string }[]>([]);
@@ -69,8 +69,10 @@ export default function HarveyClient({ today }: { today: string }) {
 
   const unmatched = (items ?? []).filter((i) => !i.matterId).length;
 
+  const Wrap = compact ? "div" : "section";
   return (
-    <section className="pane">
+    <Wrap className={compact ? "hv-compact" : "pane"}>
+      {!compact && (
       <div className="day-head">
         <div>
           <div className="kicker">WORK</div>
@@ -82,6 +84,7 @@ export default function HarveyClient({ today }: { today: string }) {
           REVIEW · SAVE TO CASE LOGS
         </div>
       </div>
+      )}
 
       {!items && (
         <div className="hv-paste">
@@ -93,7 +96,7 @@ export default function HarveyClient({ today }: { today: string }) {
           </div>
           <textarea
             className="drawer-select hv-text"
-            rows={14}
+            rows={compact ? 6 : 14}
             placeholder="Paste the Harvey summary here…"
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -188,6 +191,6 @@ export default function HarveyClient({ today }: { today: string }) {
           ))}
         </>
       )}
-    </section>
+    </Wrap>
   );
 }

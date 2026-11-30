@@ -13,7 +13,10 @@ import type {
   ActivityItem,
 } from "@/lib/data";
 import type { MatterOption, LifeData } from "@/lib/queries";
-import { HabitChecklist, BodyForm } from "./LifeBits";
+import { HabitChecklist } from "./LifeBits";
+import TimeCheck from "./rituals/TimeCheck";
+import CarryChoices from "./rituals/CarryChoices";
+import TodayLogCard, { type TodayLogItem } from "./rituals/TodayLogCard";
 import { saveJournal, logMedia, deleteMedia, type MediaItem } from "@/app/(app)/life-actions";
 import { PRIORITY_META, DOMAIN_DOT, PRI_COLOR } from "@/lib/data";
 import { isPastDue } from "@/lib/task-dates";
@@ -38,7 +41,6 @@ import { updateEntry, entryToTask, deleteEntry, type EntryPatch } from "@/app/(a
 import { saveWindDown } from "@/app/(app)/daily-actions";
 import ConfirmButton from "./ConfirmButton";
 import { applyChange, useDrawerChanges } from "./drawers/bus";
-import Link from "next/link";
 
 const KINDS: EntryKind[] = ["log", "task", "note", "event"];
 
@@ -60,6 +62,8 @@ export default function WindDownClient({
   life,
   initialRunning,
   mediaTitles,
+  todayLog,
+  timeCheck,
 }: {
   today: string;
   tomorrow: string;
@@ -78,6 +82,8 @@ export default function WindDownClient({
   life: LifeData;
   initialRunning: RunningTimer | null;
   mediaTitles: { kind: string; title: string }[];
+  todayLog: TodayLogItem[];
+  timeCheck: { date: string; hours: number | null } | null; // null on weekends
 }) {
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([
@@ -315,9 +321,6 @@ export default function WindDownClient({
     });
   }
 
-  function roll(t: Task) {
-    savePatch(t.id, { doDate: tomorrow });
-  }
   function drop(t: Task) {
     savePatch(t.id, { mit: false });
   }
@@ -482,7 +485,7 @@ export default function WindDownClient({
         )}
 
         <div className="section-label">
-          UNFINISHED MITS · {unresolved.length} — ROLL OR DROP, HONESTLY
+          UNFINISHED TOP 3 · {unresolved.length} — DECIDE EACH
         </div>
         {unresolved.map((t) => (
           <div key={t.id} className="mit-row" style={{ borderLeftColor: PRI_COLOR[t.priority] }}>
@@ -496,19 +499,7 @@ export default function WindDownClient({
               <div className="mit-title">{t.title}</div>
               <Meta t={t} />
             </div>
-            <div className="ov-chips">
-              <button type="button" className="ov-chip" onClick={() => roll(t)}>
-                ROLL → TMRW
-              </button>
-              <button
-                type="button"
-                className="ov-chip"
-                title="Unprotect — stays in your lists, loses the slot"
-                onClick={() => drop(t)}
-              >
-                DROP
-              </button>
-            </div>
+            <CarryChoices keepDate={tomorrow} keepLabel="KEEP → TMRW" onPatch={(p) => savePatch(t.id, p)} />
           </div>
         ))}
         {unresolved.length === 0 && (
@@ -586,6 +577,16 @@ export default function WindDownClient({
             {entries.length === 0 && (
               <div className="empty-note">Inbox zero. Everything captured has a home.</div>
             )}
+          </>
+        )}
+
+        <div className="section-label">TODAY&rsquo;S LOG · {todayLog.length}</div>
+        <TodayLogCard items={todayLog} today={today} />
+
+        {timeCheck && (
+          <>
+            <div className="section-label">TIME</div>
+            <TimeCheck date={timeCheck.date} hours={timeCheck.hours} title="Today" />
           </>
         )}
 
@@ -738,8 +739,6 @@ export default function WindDownClient({
             <div className="section-label">HABITS</div>
             <HabitChecklist habits={life.habits} today={today} onError={flash} />
 
-            <div className="section-label">BODY</div>
-            <BodyForm body={life.body} today={today} mode="evening" onError={flash} />
           </>
         ) : (
           <div className="ontap">
@@ -752,14 +751,6 @@ export default function WindDownClient({
             </div>
           </div>
         )}
-
-        <div className="section-label">HOURS</div>
-        <div className="wd-hours">
-          Time is logged from Capture (<code>AB 218 - review memo (.4)</code>) straight to the hours sheet.{" "}
-          <Link href="/work/time" className="tc-link">
-            See today&rsquo;s hours →
-          </Link>
-        </div>
 
         <button className="btn-lock wd-close" type="button" disabled={closing} onClick={closeDay}>
           {closed ? "Day closed ✓" : closing ? "Closing…" : "Close the day →"}
