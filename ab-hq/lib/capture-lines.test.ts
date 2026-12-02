@@ -85,6 +85,10 @@ test("new case: parsing, the sheet-style billing name, and linking to an existin
   assert.deepEqual(parseNewCase("new case: COLA - Santana"), { name: "COLA - Santana", billable: null, increment: null });
   assert.equal(parseNewCase("Espino - review new case law p1"), null); // a plain task never creates a case
   assert.equal(parseNewCase("COLA - Espino, billable, tenths"), null);
+  // A dash or en dash in place of the colon.
+  assert.deepEqual(parseNewCase("New case - COLA/Zir Cooper, tenths"), { name: "COLA/Zir Cooper", billable: null, increment: 0.1 });
+  assert.deepEqual(parseNewCase("new matter – HOI v. Hoag, billable, quarters"), { name: "HOI v. Hoag", billable: true, increment: 0.25 });
+  assert.equal(billingNameFor("COLA/Zir Cooper"), "COLA/Zir Cooper");
   assert.equal(billingNameFor("COLA - Espino"), "COLA/Espino");
   assert.equal(billingNameFor("HOI v. Hoag"), "HOI/Hoag");
   // COLA/Espino already on the Clients tab → it's the match, so no new row is needed.

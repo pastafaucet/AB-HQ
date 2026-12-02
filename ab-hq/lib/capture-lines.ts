@@ -325,13 +325,14 @@ export interface NewCaseParse {
 }
 
 /**
- * "new case: COLA - Espino, billable, tenths" (or "new matter:"). Only an
- * explicit prefix creates a case; a plain task line never does. The name is
+ * "new case: COLA - Espino, billable, tenths" (or "new matter:"). A dash or
+ * en dash works in place of the colon ("New case - COLA/Zir Cooper, tenths").
+ * Only an explicit prefix creates a case; a plain task line never does. The name is
  * everything before the first comma; the rest may say billable / non-billable
  * and tenths / quarters (or 0.1 / 0.25), in any order.
  */
 export function parseNewCase(text: string): NewCaseParse | null {
-  const m = text.trim().match(/^new\s+(?:case|matter)\s*:\s*([\s\S]+)$/i);
+  const m = text.trim().match(/^new\s+(?:case|matter)\s*(?::|[-–—])\s*([\s\S]+)$/i);
   if (!m) return null;
   const [rawName, ...rest] = m[1].split(",");
   const name = rawName.trim().replace(/\s+/g, " ");
