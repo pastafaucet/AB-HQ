@@ -53,11 +53,12 @@ export interface ParseContext {
 }
 
 // "(.4)", "(1.3)", "(0.75)", "(4)", "(1.3 total)", "(total 1.3)"
-const TOKEN = /\(\s*(total\s+)?(\d*\.\d+|\d+(?:\.\d+)?)(\s*(?:total|hrs?|hours?))?\s*\)/gi;
+const TOKEN = /(?<!\))\(\s*(total\s+)?(\d*\.\d+|\d+(?:\.\d+)?)(\s*(?:total|hrs?|hours?))?\s*\)/gi;
 
 /** Does this capture contain a time in parentheses? */
+// A parenthesis right after another one is a citation, not a time: "12(b)(6)".
 export function hasTimeEntry(text: string): boolean {
-  return /\(\s*(?:total\s+)?(?:\d*\.\d+|\d+(?:\.\d+)?)(?:\s*(?:total|hrs?|hours?))?\s*\)/i.test(text);
+  return /(?<!\))\(\s*(?:total\s+)?(?:\d*\.\d+|\d+(?:\.\d+)?)(?:\s*(?:total|hrs?|hours?))?\s*\)/i.test(text);
 }
 
 const EPS = 1e-6;
@@ -79,11 +80,11 @@ export function formatHours(n: number): string {
 export function descriptionTimes(desc: string): { sum: number; count: number; bareIntegers: string[] } {
   let sum = 0;
   let count = 0;
-  for (const m of desc.matchAll(/\((\d*\.\d+)\)/g)) {
+  for (const m of desc.matchAll(/(?<!\))\((\d*\.\d+)\)/g)) {
     sum += Number(m[1].startsWith(".") ? `0${m[1]}` : m[1]);
     count++;
   }
-  const bareIntegers = [...desc.matchAll(/\((\d+)\)/g)].map((m) => m[0]);
+  const bareIntegers = [...desc.matchAll(/(?<!\))\((\d+)\)/g)].map((m) => m[0]);
   return { sum: Math.round(sum * 100) / 100, count, bareIntegers };
 }
 

@@ -221,3 +221,16 @@ test("names and acronyms after \"; \" keep their capitals", () => {
   const e = one("AB 218 - review memo (.2); Brown Greer call (.3); DA production review (.1)");
   assert.equal(e.description, "Review memo (.2); Brown Greer call (.3); DA production review (.1)");
 });
+
+// ---- citations like 12(b)(6) are not times (2026-12-02) ----
+
+test('"12(b)(6)" on a task line does not make it a time entry', () => {
+  assert.equal(hasTimeEntry("tomorrow AB 218 Work up new Federal case 12(b)(6) p2"), false);
+});
+
+test('"12(b)(6)" inside a real entry is kept as text; only (1.4) counts', () => {
+  const e = one("AB 218 - analysis/strategy re 12(b)(6) motion (1.4)");
+  assert.equal(e.hours, 1.4);
+  assert.ok(!e.questions.some((q) => q.kind === "bare-integer"));
+  assert.match(e.description, /12\(b\)\(6\)/);
+});
