@@ -363,6 +363,14 @@ export async function captureEntry(raw: string, opts: { onToday?: boolean } = {}
   };
 }
 
+/** Open cases for the Capture box's live preview (which case a line will file to). */
+export async function listCaptureMatters(): Promise<{ id: string; name: string; client: string | null }[]> {
+  const { data } = await getSupabase().from("matters").select("id,name,client,status,disposition");
+  return ((data ?? []) as { id: string; name: string; client: string | null; status: string | null; disposition: string | null }[])
+    .filter((m) => m.status !== "Closed" && !m.disposition)
+    .map(({ id, name, client }) => ({ id, name, client }));
+}
+
 export interface EntryPatch {
   kind?: EntryKind;
   status?: Entry["status"];

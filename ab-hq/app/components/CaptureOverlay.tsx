@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { captureEntry, type CaptureItem, type CaptureResult } from "@/app/(app)/entry-actions";
+import { captureEntry, listCaptureMatters, type CaptureItem, type CaptureResult } from "@/app/(app)/entry-actions";
 import { openDrawer } from "./drawers/bus";
 import { parseQuickAdd } from "@/lib/quick-parse";
 import { hasTimeEntry } from "@/lib/time-entry";
-import { parseNewCase, splitCaptureLines, billingNameFor } from "@/lib/capture-lines";
+import { parseNewCase, splitCaptureLines, billingNameFor, leadingSlashMatter, matchMatter, type CaptureMatter } from "@/lib/capture-lines";
 import NewCaseCard from "./NewCaseCard";
 import type { NewCaseResult } from "@/app/(app)/case-capture-actions";
 import { isDecisionText } from "@/lib/case-log";
@@ -53,6 +53,16 @@ export default function CaptureOverlay() {
   const [sent, setSent] = useState<Sent[]>([]);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const nextId = useRef(1);
+  // Open cases, loaded once, so the preview can show which case a line files to.
+  const [matters, setMatters] = useState<CaptureMatter[]>([]);
+  useEffect(() => {
+    if (!isOpen || matters.length) return;
+    let live = true;
+    listCaptureMatters().then((m) => live && setMatters(m)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [isOpen, matters.length]);
 
   const open = useCallback(() => {
     setIsOpen(true);
@@ -206,7 +216,7 @@ export default function CaptureOverlay() {
                     <span className="capture-modal-hint"> — start with the case (HOI/Hoag decided: …); it won&rsquo;t become a task</span>
                   </div>
                 );
-              const split = splitCaptureLines(text.trim(), localTodayISO(), []);
+              const split = splitCaptureLines(text.trim(), localTodayISO(), matters);
               if (split)
                 return (
                   <div className="quick-parse-hint">
@@ -220,15 +230,35 @@ export default function CaptureOverlay() {
                           {" "}
                           · {l.time ? `${fmt12(l.time)} ` : ""}
                           {l.title.length > 28 ? `${l.title.slice(0, 28)}…` : l.title}
+                          {l.matterName && <span className="qp-case"> {l.matterName}</span>}
+                          {l.typedMatter && !l.matterName && <span className="qp-case is-miss"> no case: {l.typedMatter}</span>}
                         </span>
                       ))}
                     </span>
                   </div>
                 );
-              const p = parseQuickAdd(text.trim(), localTodayISO());
+              const p = parseQuickAdd(
+                text.trim(),
+                localTodayISO(),
+                matters.map((m) => ({ id: m.id, name: m.name, client: m.client ?? undefined }))
+              );
+              // The case: a typed "COLA/Espino" by the same exact rules Capture uses,
+              // else a case name found in the text. Green = matched; amber = typed but no match.
+              const typed = leadingSlashMatter(text);
+              const hit = typed && matters.length ? matchMatter(typed, matters) : null;
+              const caseName = hit && "id" in hit ? hit.name : !typed ? p.matterLabel ?? null : null;
+              let title = p.title;
+              if (typed && title.toLowerCase().startsWith(typed.toLowerCase()))
+                title = title.slice(typed.length).replace(/^\s*[-–—:]\s*/, "");
               return (
                 <div className="quick-parse-hint">
-                  ↳ {p.title || "…"}
+                  ↳{" "}
+                  {caseName ? (
+                    <span className="qp-case" title="Files to this case">{caseName}</span>
+                  ) : typed && matters.length ? (
+                    <span className="qp-case is-miss" title={hit && "problem" in hit ? hit.problem : ""}>no case matches {typed}</span>
+                  ) : null}
+                  {title || "…"}
                   {p.type && (
                     <span
                       className="qp-chip"
