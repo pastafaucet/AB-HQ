@@ -17,6 +17,7 @@ import { createProject } from "@/app/(app)/project-actions";
 import { parseRule, describeRule, ruleToJson, type RecurRule } from "@/lib/recur";
 import ConfirmButton from "./ConfirmButton";
 import EndsField from "./EndsField";
+import TaskFiles from "./TaskFiles";
 import { openDrawer, useEscapeClose } from "./drawers/bus";
 
 const DOW_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -461,6 +462,8 @@ export default function TaskDrawer({
             onChange={(e) => onField({ notes: e.target.value })}
           />
         </div>
+
+        {!isNew && task.id && <TaskFiles key={task.id} taskId={task.id} />}
 
         {!isNew && (
           <div className="drawer-field">

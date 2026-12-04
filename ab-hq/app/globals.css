@@ -5842,3 +5842,15 @@ button.capture-item-label:hover {
 }
 .qp-case.is-miss::before { content: ""; }
 .qp-chip .qp-case { margin: 0 0 0 4px; }
+
+/* Files attached to a task (2026-12-04) */
+.task-files.is-over { outline: 1px dashed var(--accent); outline-offset: 4px; border-radius: 6px; }
+.task-file { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.06)); font-size: 13px; }
+.task-file.is-uploading { color: var(--muted); }
+.task-file-name { color: var(--ink-strong); text-decoration: none; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-file-name:hover { color: var(--accent); text-decoration: underline; }
+.task-file-size { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.task-file-x { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 2px 4px; }
+.task-file-x:hover { color: var(--orange); }
+.task-file-drop { margin-top: 8px; width: 100%; padding: 10px; border: 1px dashed var(--muted); border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; text-align: center; }
+.task-file-drop:hover { border-color: var(--accent); color: var(--accent); }
